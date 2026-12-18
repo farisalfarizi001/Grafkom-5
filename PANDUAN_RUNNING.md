@@ -7,6 +7,68 @@ Playwright, deploy GitHub Pages, tes di HP). Ditulis untuk macOS, tetapi
 bagian Python dan web juga berlaku di Linux/Windows dengan penyesuaian
 perintah.
 
+---
+
+## 0. Demo langsung (paling gampang)
+
+**Tidak perlu install atau terminal** — semua aset AR sudah ter-build dan
+sudah live di GitHub Pages:
+
+### **https://farisalfarizi001.github.io/Grafkom-5/**
+
+Atau di laptop: scan QR di `~/Desktop/qr_ar_pages.png` (mengarah ke URL live
+yang sama).
+
+| Mau demo di | Langkah |
+|---|---|
+| **Laptop / desktop** | Buka URL di atas di Chrome/Safari. Putar model, klik hotspot `+` → panel info + daftar sumber muncul. Coba tombol **Quiz mode** dan **EN / ID**. |
+| **iPhone** | Buka URL di atas di **Safari** (Chrome di iOS tidak bisa buka AR Quick Look) → tap **"View in your space (AR)"** → taruh candi di lantai/meja (skala tetap ±46 cm). Hotspot HTML tidak tampil di dalam mode AR (batasan Apple). |
+| **Android** | Buka URL di atas di **Chrome** → tombol AR yang sama membuka Scene Viewer. *(belum diuji di HP Android)* |
+
+**Yang bisa dicoba saat demo:** putar model 3D, klik tiap hotspot
+(`Kaki Candi`, `Tubuh Candi`, `Atap Bertingkat`, `Puncak / Stupa`,
+`Candi Perwara`), lihat panel info + 3 link sumber yang bisa diklik,
+ganti bahasa `EN / ID` (panel yang terbuka ikut berubah), lalu nyalakan
+**Quiz mode** dan pilih bagian yang diminta.
+
+### Kalau mau running lokal di laptop
+
+```bash
+cd "/Users/hersanda/SEMESTER 5/GRAFIKA KOMPUTER/Module5/ar_app"
+python3 serve.py
+```
+
+Lalu buka **http://localhost:8743/index.html**.
+
+Kalau port `8743` sudah terpakai, pakai port lain: `python3 serve.py 8755`
+lalu buka `http://localhost:8755/index.html`.
+
+> **Jangan double-click `index.html`** (`file://`) — hotspot tidak akan muncul
+> karena `fetch("assets/hotspots.json")` diblokir browser. Harus lewat
+> `serve.py` atau GitHub Pages. Aset `.glb`, `.usdz`, dan `hotspots.json`
+> sudah ter-commit, jadi **tidak perlu build ulang** untuk demo.
+
+### Cek cepat dari terminal (opsional)
+
+```bash
+cd "/Users/hersanda/SEMESTER 5/GRAFIKA KOMPUTER/Module5"
+
+python3 tests.py                        # -> ALL CHECKS PASSED (67 ok)
+
+# verifikasi app via Playwright (server lokal harus jalan di 8743)
+python3 ar_app/verify_ar_app.py http://localhost:8743   # -> 17 ok
+
+python3 experiment_sigma_init.py        # eksperimen G (sigma_raw sweep)
+python3 ar_app/make_model_glb.py        # rebuild GLB + USDZ + hotspots.json
+```
+
+Di mesin ini dependency sudah terpasang. Untuk mesin baru:
+`python3 -m pip install -r requirements.txt` (tambahan
+`requirements-dev.txt` + `python3 -m playwright install chromium` kalau mau
+menjalankan `verify_ar_app.py`).
+
+---
+
 **Toolchain yang dipakai saat project ini diverifikasi:**
 
 | Komponen | Versi |
