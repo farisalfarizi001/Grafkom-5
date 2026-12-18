@@ -1,0 +1,12 @@
+# Normalise line endings so the Python/JS/HTML sources diff cleanly across
+# Windows (authoring) and macOS/Linux.
+* text=auto eol=lf
+
+# Binary assets: never text-convert, never show as a giant text diff.
+*.glb   binary
+*.usdz  binary
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.ppm   binary
+*.pdf   binary
