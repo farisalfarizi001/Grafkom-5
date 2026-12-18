@@ -316,10 +316,9 @@ meng-upload folder `ar_app/` sebagai root situs).
 2. **Build and deployment → Source** → pilih **GitHub Actions**.
 3. (Kalau muncul tombol **Save**, klik Save.)
 
-Status sekarang: **belum aktif** — `GET /repos/.../pages` masih 404, dan run
-pertama gagal di step *Setup Pages* karena `GITHUB_TOKEN` tidak boleh
-mengaktifkan Pages sendiri. Setelah Source dipilih, push berikutnya langsung
-deploy.
+Status sekarang: **AKTIF** (sejak 2026-12-18). Source sudah diset ke
+GitHub Actions, workflow `2e418a4` sukses, dan situs live di
+`https://farisalfarizi001.github.io/Grafkom-5/` (diverifikasi 13 ok).
 
 ### 7.2 Push perubahan
 
