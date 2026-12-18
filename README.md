@@ -183,10 +183,15 @@ nothing else -- the workflow uploads `ar_app` as the site root.
    never appeared on iPhone while Android worked. Fixed by generating
    `assets/pusaka_temple.usdz` from the same `PARTS` geometry (usd-core) and
    serving it as `model/vnd.usdz+zip` (`ar_app/serve.py`); `verify_ar_app.py`
-   now asserts the attribute, the 200 fetch and the ZIP magic bytes. Still
-   open: one real device run each on Android Chrome and iPhone Safari to
-   confirm the model anchors to a real surface at a plausible scale. Record
-   the device + browser here.
+   now asserts the attribute, the 200 fetch and the ZIP magic bytes.
+   **iPhone test done 2026-12-18:** opened the app in Safari (iPhone, model
+   and iOS version not recorded) over the public HTTPS tunnel URL, tapped
+   "View in your space (AR)" -> iOS AR Quick Look opened, the candi anchored
+   to the floor at its fixed ~46 cm scale (screenshot in the session log;
+   not committed to the repo). HTML hotspots do not appear inside Quick
+   Look -- Apple limitation. Still open: one run on Android Chrome (Scene
+   Viewer) and on the final GitHub Pages URL. Record the device + browser
+   here.
 5. **Educational content is generic, not site-specific.** `hotspots.json`'s
    text describes widely-documented Hindu-Buddhist candi cosmology (the
    three-tier Bhurloka/Bhuvarloka/Svarloka structure; the finial as Mount
@@ -209,4 +214,6 @@ nothing else -- the workflow uploads `ar_app` as the site root.
 | `ar_app/verify_ar_app.py` | **ALL CHECKS PASSED (13 ok)** in headless Chromium (Playwright): model loads and renders to a real WebGL canvas, 5 hotspots inject, `ios-src` present and fetching as a real `.usdz` (`model/vnd.usdz+zip`), tap opens the info panel, language toggle changes the text, quiz mode picks a target, zero JS errors | 2026-12-18 | Playwright 1.62.0, Chromium (headless shell), `--use-gl=swiftshader` |
 | `ar_app/` screenshots | `screenshots/m5_ar_overview.png`, `m5_ar_infopanel_en.png`, `m5_ar_infopanel_id.png`, `m5_ar_quizmode.png` -- real renders from the check above | 2026-09-06 | same |
 | `../../figures/make_figures_m5.py` | **run green** -- writes `m5_fig1_pinhole_ray.pdf`, `m5_fig2_volume_compositing.pdf`, `m5_fig3_view_coverage.pdf` (re-runs `nerf_bug.py`, ~10 s) | 2026-09-06 | same |
-| Real device AR session (WebXR/Scene Viewer/Quick Look) | **not yet tested on physical hardware** -- see "Known deviations" item 4 | -- | -- |
+| Real device AR session — iPhone | **tested 2026-12-18** — iPhone Safari -> AR Quick Look via `ios-src` `.usdz` over a public HTTPS tunnel (Cloudflare) and/or `serve.py`; model anchored to the floor at ~46 cm, hotspots not visible inside Quick Look (expected). Device model/iOS version not recorded | 2026-12-18 | iOS Safari, AR Quick Look |
+| Real device AR session — Android (Scene Viewer / WebXR) | **not yet tested on physical hardware** | -- | -- |
+| Live GitHub Pages URL | **pending** — workflow committed (`.github/workflows/pages.yml`); repo Pages source still needs to be set to "GitHub Actions" once in Settings | -- | -- |
