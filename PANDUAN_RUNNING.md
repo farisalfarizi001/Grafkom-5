@@ -1,0 +1,384 @@
+# Panduan Menjalankan Project — Modul 5 Grafika Komputer
+
+Panduan ini menjelaskan cara menjalankan seluruh bagian project: **mini-NeRF
+NumPy** (ray generator, volume rendering, training, diagnose-and-fix) dan
+**Pusaka3D AR Explainer** (build model GLB/USDZ, server lokal, verifikasi
+Playwright, deploy GitHub Pages, tes di HP). Ditulis untuk macOS, tetapi
+bagian Python dan web juga berlaku di Linux/Windows dengan penyesuaian
+perintah.
+
+**Toolchain yang dipakai saat project ini diverifikasi:**
+
+| Komponen | Versi |
+|---|---|
+| Python | 3.11.0 (3.10+ cukup) |
+| NumPy | 1.26.4 |
+| pygltflib | 1.16.5 |
+| usd-core | 26.11 |
+| Playwright | 1.62.0 + Chromium headless shell |
+| OS | macOS (Apple Silicon) |
+
+---
+
+## 1. Ringkasan cepat
+
+Semua perintah Python dijalankan dari **root folder `Module5`**:
+
+```bash
+cd "/Users/hersanda/SEMESTER 5/GRAFIKA KOMPUTER/Module5"
+```
+
+| Yang ingin dijalankan | Perintah singkat | Hasil yang diharapkan |
+|---|---|---|
+| Semua tes NeRF | `python3 tests.py` | `ALL CHECKS PASSED (17 ok)` (~6 dtk) |
+| E1: pinhole ray | `python3 ray_generator.py` | arah `(0.625, 0.000, -0.781)` |
+| E2: volume compositing | `python3 volume_render.py` | warna akhir `(0.500, 0.250, 0.250)` |
+| Buat dataset 8 view | `python3 capture.py` | 8 × `view_*.ppm` + `poses.json` |
+| Training voxel grid | `python3 fit_nerf_toy.py` | train **20.69 dB**, novel **14.44 dB** |
+| Diagnose-and-fix view coverage | `python3 nerf_bug.py` | buggy 9.30 dB vs fixed 12.02 dB (**+2.71 dB**) |
+| Build model AR (GLB + USDZ + hotspot) | `python3 ar_app/make_temple_glb.py` | `.glb` 9.4 KB, `.usdz` 11.2 KB, 5 hotspot |
+| Jalankan AR app lokal | `cd ar_app && python3 serve.py` | `http://localhost:8743/index.html` |
+| Verifikasi otomatis (Playwright) | `python3 ar_app/verify_ar_app.py` | `ALL CHECKS PASSED (13 ok)` |
+| Deploy publik (HTTPS) | push ke `main` | `https://farisalfarizi001.github.io/Grafkom-5/` |
+
+> **Penting:** AR app **tidak bisa** dibuka lewat double-click `index.html`
+> (`file://`). `fetch("assets/hotspots.json")` diblokir CORS, jadi harus lewat
+> server HTTP (`serve.py`) atau GitHub Pages.
+
+---
+
+## 2. Prasyarat
+
+### 2.1 Python dan dependency
+
+```bash
+python3 --version                     # 3.10+ (diverifikasi di 3.11.0)
+python3 -m pip install -r requirements.txt
+```
+
+Isi `requirements.txt`:
+
+| Paket | Dipakai oleh |
+|---|---|
+| `numpy` | semua kode NeRF |
+| `pygltflib` | `ar_app/make_temple_glb.py` → `.glb` |
+| `usd-core` | `ar_app/make_temple_glb.py` → `.usdz` (iOS Quick Look) |
+
+Untuk verifikasi browser (opsional, tidak perlu untuk menjalankan app):
+
+```bash
+python3 -m pip install -r requirements-dev.txt
+python3 -m playwright install chromium        # ~100 MB
+```
+
+### 2.2 Browser dan HP
+
+- **Desktop**: Chrome/Edge/Firefox untuk melihat halaman dan hotspot.
+- **iPhone**: **Safari** (Chrome di iOS tidak bisa membuka AR Quick Look).
+  Butuh iOS 12+; diuji di iPhone XR, iOS 18.7.12.
+- **Android**: Chrome → Scene Viewer (memakai `.glb`).
+
+### 2.3 Git (khusus deploy)
+
+Git + akses push ke `git@github.com:farisalfarizi001/Grafkom-5.git`
+(SSH key sudah terpasang di mesin ini).
+
+---
+
+## 3. Struktur folder yang penting
+
+```text
+Module5/
+├── ray_generator.py          # E1: pinhole camera -> ray
+├── volume_render.py          # E2: alpha compositing 3 sampel
+├── nerf_toy.py               # VoxelGrid + backward pass analitik + training
+├── capture.py                # 8 view sintetik (poses.json + PPM)
+├── fit_nerf_toy.py           # training + PSNR train/novel + PPM pembanding
+├── nerf_bug.py               # 2 view vs 8 view (diagnose-and-fix)
+├── tests.py                  # 17 pemeriksaan
+├── requirements.txt          # dependency runtime
+├── requirements-dev.txt      # dependency verifikasi (Playwright)
+├── README.md                 # dokumentasi utama + tabel Verified
+├── PANDUAN_RUNNING.md        # file ini
+├── data/pusaka_capture/      # poses.json + view_000..315.ppm (8 file)
+├── out/                      # hasil render (di-ignore Git)
+├── .github/workflows/pages.yml   # deploy otomatis ke GitHub Pages
+└── ar_app/
+    ├── index.html            # <model-viewer> + hotspot + panel info
+    ├── app.js                # hotspot, quiz, toggle EN/ID
+    ├── style.css
+    ├── serve.py              # HTTP server + MIME AR yang benar
+    ├── verify_ar_app.py      # cek otomatis via Playwright (13 ok)
+    ├── make_temple_glb.py    # generator model: GLB + USDZ + hotspots.json
+    ├── assets/
+    │   ├── pusaka_temple.glb   # Android / desktop
+    │   ├── pusaka_temple.usdz  # iPhone AR Quick Look (ios-src)
+    │   └── hotspots.json       # 5 hotspot dwibahasa
+    └── screenshots/          # bukti render headless
+```
+
+---
+
+## 4. Menjalankan bagian NeRF (NumPy only)
+
+### 4.1 Tes cepat
+
+```bash
+python3 tests.py
+```
+
+Output akhir yang diharapkan:
+
+```text
+[ok] analytic vs finite-difference gradient, max|err| = 4.89e-11
+[ok] 8-view vs 2-view novel-view PSNR gap = 2.71 dB (want > 1.0 dB)
+
+ALL CHECKS PASSED (17 ok)
+```
+
+### 4.2 E1 — ray generator
+
+```bash
+python3 ray_generator.py
+```
+
+```text
+pixel (400, 240), f=100, principal point (320, 240)
+unnormalised camera-space direction = (0.800, -0.000, -1.000)
+normalised direction                = (0.625, -0.000, -0.781)
+```
+
+### 4.3 E2 — volume rendering
+
+```bash
+python3 volume_render.py
+```
+
+```text
+final pixel colour (R,G,B)    = (0.500, 0.250, 0.250)
+sum of weights + background   = 1.000  (must be 1.0)
+```
+
+### 4.4 Capture + training
+
+```bash
+python3 capture.py          # tulis ulang data/pusaka_capture/ (deterministik)
+python3 fit_nerf_toy.py     # ~15-30 dtk di CPU
+```
+
+```text
+mean training-view PSNR = 20.69 dB
+held-out novel view (22.5 deg, between two training views): PSNR = 14.44 dB
+wrote out/novel_view_target.ppm, out/novel_view_predicted.ppm, out/novel_view_diff_x4.ppm
+```
+
+> Catatan: `capture.py` menulis ulang `poses.json`. Di NumPy 1.26 digit
+> terakhir float bisa berbeda dari file yang di-commit (dibuat dengan NumPy
+> 2.2); isinya identik secara matematis. Kalau mau repo tetap bersih:
+> `git checkout -- data/pusaka_capture/poses.json` setelah capture.
+
+### 4.5 Diagnose-and-fix — kenapa 2 view tidak cukup
+
+```bash
+python3 nerf_bug.py
+```
+
+```text
+mean training-view PSNR = 19.49 dB
+held-out novel view (190.0 deg) PSNR = 12.02 dB
+novel-view PSNR improvement from spreading the views out: +2.71 dB
+[ok] spreading the capture around the ring measurably fixes novel-view quality
+```
+
+---
+
+## 5. Build model AR (GLB + USDZ + hotspot)
+
+```bash
+python3 ar_app/make_temple_glb.py
+```
+
+```text
+wrote .../ar_app/assets/pusaka_temple.glb (9.4 KB)  [Android Scene Viewer / WebXR / desktop]
+wrote .../ar_app/assets/pusaka_temple.usdz (11.2 KB)  [iOS AR Quick Look]
+wrote .../ar_app/assets/hotspots.json (5 hotspots)
+```
+
+Kenapa dua container:
+
+| File | Dipakai siapa | Format |
+|---|---|---|
+| `pusaka_temple.glb` | Android Scene Viewer, WebXR, desktop | glTF binary, 6 mesh/material flat |
+| `pusaka_temple.usdz` | iPhone AR Quick Look (`ios-src`) | USDZ (ZIP STORED, 64-byte aligned), 6 mesh + `UsdPreviewSurface` |
+
+Keduanya dibangun dari dict `PARTS` yang sama, jadi geometrinya tidak bisa
+berbeda. Build bersifat deterministik: GLB byte-identik tiap kali
+(`71f19e78…`), USDZ byte-stabil (`12410a3b…`).
+
+Cek cepat USDZ tanpa HP:
+
+```bash
+python3 - <<'PY'
+import zipfile
+from pxr import Usd, UsdGeom
+p = "ar_app/assets/pusaka_temple.usdz"
+print(zipfile.ZipFile(p).namelist())
+st = Usd.Stage.Open(p)
+print("up:", UsdGeom.GetStageUpAxis(st), "defaultPrim:", st.GetDefaultPrim().GetPath())
+print("meshes:", len([x for x in st.Traverse() if x.IsA(UsdGeom.Mesh)]))
+PY
+```
+
+---
+
+## 6. Menjalankan AR app secara lokal
+
+```bash
+cd ar_app
+python3 serve.py                 # default port 8743
+```
+
+Terminal menampilkan:
+
+```text
+Serving /Users/.../Module5/ar_app
+  desktop : http://localhost:8743/index.html
+  phone   : http://192.168.x.x:8743/index.html   <- same Wi-Fi, open in Safari/Chrome
+Press Ctrl-C to stop.
+```
+
+- **Desktop**: buka `http://localhost:8743/index.html`.
+- **HP satu Wi-Fi**: buka URL `phone` di atas (bisa juga dari scan QR yang
+  kamu buat sendiri dari URL itu).
+
+> Jangan pakai `python3 -m http.server` biasa untuk tes iPhone: dia menyajikan
+> `.usdz` sebagai `application/octet-stream`, dan Quick Look menolaknya.
+> `serve.py` mengirim `model/vnd.usdz+zip` dan `model/gltf-binary`.
+
+### 6.1 Tes di iPhone (AR Quick Look)
+
+1. Pastikan Mac dan iPhone satu jaringan Wi-Fi.
+2. Buka URL `phone` di **Safari iPhone**.
+3. Tekan **"View in your space (AR)"** → kamera terbuka, candi muncul,
+   letakkan di meja/lantai (skala tetap ~46 cm).
+4. Hotspot HTML **tidak tampil di dalam Quick Look** — itu batasan Apple.
+   Hotspot hanya muncul di viewer 3D dalam halaman.
+
+### 6.2 Tes di Android (Scene Viewer)
+
+Sama seperti iPhone, tapi lewat Chrome; tombol AR memakai `.glb`.
+
+### 6.3 Verifikasi otomatis (Playwright)
+
+Jalankan `serve.py` di satu terminal, lalu di terminal lain:
+
+```bash
+cd ar_app
+python3 verify_ar_app.py         # default http://localhost:8743
+```
+
+Output yang diharapkan (13 ok):
+
+```text
+[ok] model-viewer element exists
+[ok] model reported loaded
+[ok] model reported visible (rendered)
+[ok] a real WebGL <canvas> was created inside model-viewer
+[ok] 5 hotspots injected from hotspots.json (found 5)
+[ok] AR launch button present
+[ok] model-viewer has an ios-src for iPhone (AR Quick Look)
+[ok] ios-src asset fetches successfully (assets/pusaka_temple.usdz -> 200)
+[ok] ios-src asset is a real .usdz (ZIP magic bytes)
+[ok] clicking a hotspot opens the info panel (...)
+[ok] language toggle changes the panel text (...)
+[ok] quiz mode picks a target (...)
+[ok] no uncaught JS errors on the page
+
+ALL CHECKS PASSED (13 ok)
+```
+
+Script juga menimpa file di `ar_app/screenshots/`.
+
+---
+
+## 7. Deploy ke GitHub Pages (supaya bisa dibuka dari HP mana pun)
+
+Repo: `git@github.com:farisalfarizi001/Grafkom-5.git`
+Workflow: `.github/workflows/pages.yml` (otomatis saat push ke `main`,
+meng-upload folder `ar_app/` sebagai root situs).
+
+### 7.1 Sekali saja: aktifkan Pages
+
+1. Buka https://github.com/farisalfarizi001/Grafkom-5/settings/pages
+2. **Build and deployment → Source** → pilih **GitHub Actions**.
+3. (Kalau muncul tombol **Save**, klik Save.)
+
+Status sekarang: **belum aktif** — `GET /repos/.../pages` masih 404, dan run
+pertama gagal di step *Setup Pages* karena `GITHUB_TOKEN` tidak boleh
+mengaktifkan Pages sendiri. Setelah Source dipilih, push berikutnya langsung
+deploy.
+
+### 7.2 Push perubahan
+
+```bash
+cd "/Users/hersanda/SEMESTER 5/GRAFIKA KOMPUTER/Module5"
+git status
+git add -A
+git commit -m "pesan perubahan"
+git push
+```
+
+### 7.3 Pantau deploy
+
+https://github.com/farisalfarizi001/Grafkom-5/actions
+
+- Workflow: **Deploy AR App to GitHub Pages**.
+- Sukses = semua step hijau: `Setup Pages` → `Upload artifact` ≈ →
+  `Deploy to GitHub Pages`.
+- URL situs: **https://farisalfarizi001.github.io/Grafkom-5/**
+  (juga tampil di banner Settings → Pages dan di job `deploy`).
+
+Cek cepat dari terminal:
+
+```bash
+curl -sI https://farisalfarizi001.github.io/Grafkom-5/ | head -1
+# HTTP/2 200
+```
+
+---
+
+## 8. Troubleshooting
+
+| Gejala | Penyebab | Solusi |
+|---|---|---|
+| `ModuleNotFoundError: pygltflib` | dependency belum di-install | `python3 -m pip install -r requirements.txt` |
+| `usd-core is required to write the .usdz` | `usd-core` belum ada | `python3 -m pip install usd-core` |
+| Halaman blank / hotspot tidak muncul, console `fetch` error | dibuka via `file://` | jalankan `serve.py` dan buka `http://localhost:8743` |
+| Tombol AR tidak muncul di iPhone | buka lewat `http.server` biasa (MIME salah), atau tidak lewat Safari | pakai `serve.py` / GitHub Pages, buka di Safari |
+| Tombol AR tidak muncul di desktop | normal — desktop tidak punya AR viewer | wajar; tes di HP |
+| Hotspot tidak muncul saat kamera AR terbuka | batasan AR Quick Look / Scene Viewer (hanya render model native) | bukan bug; lihat README "Known limitations" |
+| Halaman `.github.io` → 404 | Pages belum aktif atau deploy belum selesai | cek Settings → Pages dan tab Actions |
+| Workflow gagal di `Setup Pages` | Pages belum di-set ke GitHub Actions | Settings → Pages → Source → GitHub Actions → push lagi |
+| `compress_type` / USDZ ditolak Quick Look | file di-zip ulang manual | selalu generate lewat `python3 ar_app/make_temple_glb.py` |
+| `verify_ar_app.py`: `ModuleNotFoundError: playwright` | dev dependency belum ada | `python3 -m pip install -r requirements-dev.txt && python3 -m playwright install chromium` |
+
+---
+
+## 9. Urutan verifikasi penuh (dari nol)
+
+```bash
+cd "/Users/hersanda/SEMESTER 5/GRAFIKA KOMPUTER/Module5"
+python3 -m pip install -r requirements.txt
+python3 ray_generator.py
+python3 volume_render.py
+python3 capture.py
+python3 fit_nerf_toy.py
+python3 nerf_bug.py
+python3 tests.py                       # -> ALL CHECKS PASSED (17 ok)
+python3 ar_app/make_temple_glb.py      # -> .glb + .usdz + hotspots.json
+cd ar_app && python3 serve.py &        # server lokal
+python3 verify_ar_app.py               # -> ALL CHECKS PASSED (13 ok)
+```
+
+Setelah itu: buka URL GitHub Pages di iPhone (Safari) / Android (Chrome) dan
+tekan **"View in your space (AR)"**.
