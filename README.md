@@ -22,10 +22,11 @@ python volume_render.py             # E2: composite 3 samples -> 1 pixel
 python capture.py                   # writes data/pusaka_capture/ (8 synthetic views)
 python fit_nerf_toy.py              # trains a voxel grid on the capture; novel-view PSNR
 python nerf_bug.py                  # diagnose-and-fix: 2 clustered views vs 8 spread views
-python tests.py                     # -> ALL CHECKS PASSED (17 ok), ~10 s
+python tests.py                     # -> ALL CHECKS PASSED (58 ok), ~10 s
 
 cd ar_app
-python make_temple_glb.py           # writes assets/pusaka_temple.glb + .usdz + hotspots.json
+python make_model_glb.py            # Module 3 OBJ+PPM -> assets .glb + .usdz + hotspots.json (active build)
+# (make_temple_glb.py is the procedural fallback/starter generator; same output paths)
 python serve.py                     # serves the app with the AR MIME types, prints LAN URLs
 # open http://localhost:8743/index.html in a browser -- or on a phone on the
 # same network, open http://<your-computer-ip>:8743/index.html and tap
@@ -76,7 +77,8 @@ nothing else -- the workflow uploads `ar_app` as the site root.
 | `fit_nerf_toy.py` | trains the grid on the capture; reports train/novel-view PSNR; writes comparison PPMs | Case Study evidence |
 | `nerf_bug.py` | diagnose-and-fix: 2 clustered views vs 8 spread views, same novel view, PSNR gap | Lab 2 diagnose-and-fix |
 | `tests.py` | E1-E2 + an analytic-vs-finite-difference gradient check + the view-coverage regression | MASTER Sec 11.2 |
-| `ar_app/make_temple_glb.py` | procedurally builds `pusaka_temple.glb` (Android Scene Viewer / WebXR / desktop), `pusaka_temple.usdz` (iOS AR Quick Look) from the same six primitives, + `hotspots.json` (5 bilingual educational hotspots) | AR app model + content, both platforms |
+| `ar_app/make_model_glb.py` | **active build**: converts Module 3's `source_assets/pusaka_model.obj` (180 tris) + `relief.ppm` -> `pusaka_temple.glb` (1 texture, 0.45 m), `pusaka_temple.usdz` (UsdUVTexture network), `hotspots.json` (5 mesh-anchored hotspots). Fixes the Module 3 OBJ's inward winding via signed volume | AR model + content |
+| `ar_app/make_temple_glb.py` | procedural 6-primitive fallback/starter generator (6 flat materials, no texture); writes the same three output files | reference / fallback |
 | `ar_app/index.html`, `app.js`, `style.css` | the **Pusaka3D AR Explainer**: `<model-viewer>` + AR button (`src` GLB for Android, `ios-src` USDZ for iPhone) + tap-to-learn hotspots + a quiz mode + EN/ID toggle | Lab 3 "ship" deliverable |
 | `ar_app/serve.py` | static http server that sends `model/vnd.usdz+zip` and `model/gltf-binary` (iPhone Quick Look rejects a `.usdz` served as octet-stream) and prints the LAN URLs for phone testing | phone-test serving |
 | `ar_app/verify_ar_app.py` | headless-Chromium (Playwright) end-to-end check of the app, screenshots included | automated AR-app verification |
@@ -163,14 +165,8 @@ nothing else -- the workflow uploads `ar_app` as the site root.
    voxel grid would give. Absolute PSNRs here (training views ~20 dB, novel
    views ~10-14 dB) are toy-scale; the point is the *relative* comparison
    in the diagnose-and-fix task, not photorealism.
-3. **The AR app's 3D model is procedurally generated** (`make_temple_glb.py`,
-   6 flat-coloured primitives), not downloaded from a marketplace or scanned
-   from a real building -- avoids any asset-licence ambiguity and keeps the
-   whole pipeline reproducible from source with no binary asset committed
-   beyond the small (~9 KB) generated `.glb`. A student's own free/CC0
-   asset or their own Module 3/4 model is a straightforward drop-in
-   (swap `assets/pusaka_temple.glb` and regenerate `hotspots.json` for the
-   new geometry).
+3. **The AR app's 3D model is the student's own Module 3 model** (`ar_app/source_assets/pusaka_model.obj`, 180 triangles, copied from `Module3/data/`), not a marketplace asset: 7 stacked tiers + 4 corner shrines (candi perwara), textured with Module 3's procedural sandstone `relief.ppm` (converted to PNG for glTF/USD). `make_model_glb.py` scales it to 0.45 m, fixes the source OBJ's inward winding (signed volume -2.976 -> flipped), and computes the 5 hotspots from the scaled triangles. The starter's 6-primitive procedural model remains in `make_temple_glb.py` as a fallback. A student's own free/CC0 asset or a more detailed Module 3/4 model is a drop-in
+   (swap `source_assets/` and re-run `make_model_glb.py`).
 4. **The AR session itself (WebXR / Android Scene Viewer / iOS Quick Look)
    was not tested on physical hardware** in this authoring session --
    `verify_ar_app.py` (headless Chromium via Playwright) verifies everything
@@ -209,6 +205,9 @@ nothing else -- the workflow uploads `ar_app` as the site root.
 | Analytic vs finite-difference gradient | **max err ~3e-11** (well under the `1e-6` test threshold) | 2026-09-06 | same |
 | View-coverage diagnose-and-fix | **buggy (2 views) 9.30 dB vs fixed (8 views) 12.02 dB** on the same held-out novel view (`+2.71 dB`) | 2026-09-06 | same |
 | `ar_app/make_temple_glb.py` | **run green** -- `pusaka_temple.glb` (9.4 KB, 6 meshes/materials, round-trips through `pygltflib.load_binary`) + `hotspots.json` (5 hotspots) | 2026-09-06 | pygltflib 1.16.5 |
+| `ar_app/make_model_glb.py` (Module 3 model, B+C) | **run green** — `pusaka_temple.glb` 51.5 KB (1 texture, 1 material, 180 tris, 0.45 m, min_y 0, outward winding), `pusaka_temple.usdz` 67.5 KB (1 mesh, 1 `UsdUVTexture`, embedded PNG, Y-up), `hotspots.json` 5 mesh-anchored hotspots each 0.004 m off the surface | 2026-12-18 | Pillow 12.2.0, pygltflib 1.16.5, usd-core 26.11 |
+| `python tests.py` (after B+C) | **ALL CHECKS PASSED (58 ok)** — 17 original + AR asset checks: 1 texture/material, 180 tris, height 0.45 m, base y=0, outward winding, 5 unit-normal hotspots all within 0.01 m of mesh, USDZ layer/texture/mesh checks | 2026-12-18 | Python 3.11.0, NumPy 1.26.4, usd-core 26.11 |
+| `ar_app/verify_ar_app.py` (after B+C) | **ALL CHECKS PASSED (13 ok)** in headless Chromium; screenshots refreshed showing the textured model | 2026-12-18 | Playwright 1.62.0 |
 | `ar_app/make_temple_glb.py` (re-run, this host) | **run green** -- GLB byte-identical to the committed one (sha256 `71f19e78…`), plus a new `pusaka_temple.usdz` (11.2 KB) that round-trips through `Usd.Stage.Open`: 6 meshes, 6 `UsdPreviewSurface` materials, Y-up, 1 unit = 1 m, STORED + 64-byte-aligned entries; byte-stable across rebuilds | 2026-12-18 | macOS (Apple Silicon), usd-core 26.11, pygltflib 1.16.5 |
 | `python capture.py` / `fit_nerf_toy.py` (re-run, this host) | **run green** -- 8 `view_*.ppm` written; train PSNR **20.69 dB**, held-out novel view (`22.5 deg`) **14.44 dB**, comparison PPMs in `out/`. `poses.json` differs from the committed copy only in float last digits (numpy 1.26 vs 2.2 repr), semantically identical | 2026-12-18 | Python 3.11.0, NumPy 1.26.4 |
 | `ar_app/verify_ar_app.py` | **ALL CHECKS PASSED (13 ok)** in headless Chromium (Playwright): model loads and renders to a real WebGL canvas, 5 hotspots inject, `ios-src` present and fetching as a real `.usdz` (`model/vnd.usdz+zip`), tap opens the info panel, language toggle changes the text, quiz mode picks a target, zero JS errors | 2026-12-18 | Playwright 1.62.0, Chromium (headless shell), `--use-gl=swiftshader` |

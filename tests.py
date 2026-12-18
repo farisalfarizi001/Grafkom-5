@@ -109,9 +109,97 @@ def test_view_coverage_diagnose_and_fix():
     _checks += 1
 
 
+def _point_tri_dist(p, tri):
+    """Exact min distance from point p to a set of triangles (M,3,3)."""
+    a, b, c = tri[:, 0], tri[:, 1], tri[:, 2]
+    ab, ac = b - a, c - a
+
+    def seg(s0, s1):
+        d = s1 - s0
+        t = np.clip(np.sum((p - s0) * d, axis=1) / np.clip(np.sum(d * d, axis=1), 1e-12, None), 0, 1)
+        return np.sum((p - (s0 + t[:, None] * d)) ** 2, axis=1)
+
+    best = np.minimum(seg(a, b), np.minimum(seg(b, c), seg(c, a)))
+    n2 = np.sum(np.cross(ab, ac) ** 2, axis=1)
+    d1 = np.einsum("ij,ij->i", ab, p - a); d2 = np.einsum("ij,ij->i", ac, p - a)
+    d3 = np.einsum("ij,ij->i", ab, p - b); d4 = np.einsum("ij,ij->i", ac, p - b)
+    d5 = np.einsum("ij,ij->i", ab, p - c); d6 = np.einsum("ij,ij->i", ac, p - c)
+    va = d3 * d6 - d5 * d4; vb = d5 * d2 - d1 * d6; vc = d1 * d4 - d3 * d2
+    inside = (va >= 0) & (vb >= 0) & (vc >= 0) & (n2 > 1e-12)
+    den = np.clip(va + vb + vc, 1e-12, None)
+    proj = a + (vb / den)[:, None] * ab + (vc / den)[:, None] * ac
+    best = np.where(inside, np.minimum(best, np.sum((p - proj) ** 2, axis=1)), best)
+    return float(np.sqrt(best.min()))
+
+
+def test_ar_model_and_hotspots():
+    """The AR assets must be the Module 3 model, in metres, with hotspots on its surface."""
+    import json
+    import os
+    import pygltflib as gltf
+
+    here = os.path.dirname(os.path.abspath(__file__))
+    glb_path = os.path.join(here, "ar_app", "assets", "pusaka_temple.glb")
+    usdz_path = os.path.join(here, "ar_app", "assets", "pusaka_temple.usdz")
+    hs_path = os.path.join(here, "ar_app", "assets", "hotspots.json")
+
+    doc = gltf.GLTF2().load_binary(glb_path)
+    check("GLB has 1 embedded texture", len(doc.textures), 1, tol=0)
+    check("GLB has 1 material", len(doc.materials), 1, tol=0)
+    blob = doc.binary_blob()
+    prim = doc.meshes[0].primitives[0]
+    pa = doc.accessors[prim.attributes.POSITION]
+    pb = doc.bufferViews[pa.bufferView]
+    pos = np.frombuffer(blob[pb.byteOffset:pb.byteOffset + pb.byteLength], dtype="<f4").reshape(-1, 3)
+    ia = doc.accessors[prim.indices]
+    ib = doc.bufferViews[ia.bufferView]
+    idx = np.frombuffer(blob[ib.byteOffset:ib.byteOffset + ib.byteLength], dtype="<u2")
+    tri = pos[idx.reshape(-1, 3)]
+    check("GLB has 180 triangles (Module 3 model)", len(idx) // 3, 180, tol=0)
+    check("GLB base sits at y=0", float(pos[:, 1].min()), 0.0, tol=1e-4)
+    check("GLB height is 0.45 m", float(pos[:, 1].max() - pos[:, 1].min()), 0.45, tol=1e-3)
+
+    # outward winding: face normals must point away from each box's centre
+    tn = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+    tn = tn / np.linalg.norm(tn, axis=1, keepdims=True)
+    cent = tri.mean(axis=1)
+    box_c = np.repeat(cent.reshape(15, 12, 3).mean(axis=1), 12, axis=0)
+    outward = float(((cent - box_c) * tn).sum(axis=1).mean())
+    check("GLB winding is outward (mean centroid-normal dot > 0)", float(outward > 0), 1.0, tol=0)
+
+    with open(hs_path, "r", encoding="utf-8") as f:
+        hotspots = json.load(f)["hotspots"]
+    check("hotspots.json has 5 hotspots", len(hotspots), 5, tol=0)
+    for h in hotspots:
+        n = np.array(h["normal"], dtype=float)
+        p = np.array(h["position"], dtype=float)
+        check(f"hotspot '{h['id']}' unit normal", float(np.linalg.norm(n)), 1.0, tol=1e-3)
+        d = _point_tri_dist(p, tri)
+        print(f"[{'ok' if d <= 0.01 else 'FAIL'}] hotspot '{h['id']}' surface distance = {d:.5f} m (<= 0.01 m)")
+        assert d <= 0.01, f"hotspot {h['id']} is {d:.4f} m off the mesh"
+        global _checks
+        _checks += 1
+        for field in ("name_en", "name_id", "text_en", "text_id"):
+            assert isinstance(h.get(field), str) and h[field].strip(), f"hotspot {h['id']} missing {field}"
+            _checks += 1
+
+    import zipfile
+    from pxr import Usd, UsdGeom, UsdShade
+    names = zipfile.ZipFile(usdz_path).namelist()
+    check("USDZ is a ZIP with a root .usd layer", float(names[0].endswith((".usda", ".usdc"))), 1.0, tol=0)
+    check("USDZ embeds the PNG texture", float(any(n.endswith(".png") for n in names)), 1.0, tol=0)
+    stage = Usd.Stage.Open(usdz_path)
+    meshes = [p for p in stage.Traverse() if p.IsA(UsdGeom.Mesh)]
+    tex = [p for p in stage.Traverse()
+           if p.IsA(UsdShade.Shader) and UsdShade.Shader(p).GetIdAttr().Get() == "UsdUVTexture"]
+    check("USDZ has 1 mesh", len(meshes), 1, tol=0)
+    check("USDZ has 1 UsdUVTexture", len(tex), 1, tol=0)
+
+
 if __name__ == "__main__":
     test_ray_generator()
     test_volume_render()
     test_backward_matches_finite_difference()
     test_view_coverage_diagnose_and_fix()
+    test_ar_model_and_hotspots()
     print(f"\nALL CHECKS PASSED ({_checks} ok)")

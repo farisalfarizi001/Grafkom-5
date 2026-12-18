@@ -1,37 +1,42 @@
 {
   "model": "pusaka_temple.glb",
-  "_comment": "Generic Hindu-Buddhist candi cosmology (kaki/tubuh/atap = Bhurloka/Bhuvarloka/Svarloka; finial = Mount Meru) -- not a claim about any specific named real-world site.",
+  "subject": "Pusaka3D temple -- Module 3 low-poly model (7 main tiers + 4 corner shrines)",
+  "scale": {
+    "target_height_m": 0.45,
+    "raw_height_units": 1.52,
+    "scale_factor": 0.296053
+  },
   "hotspots": [
     {
       "id": "base",
-      "part": "base",
+      "part": "base (mesh-anchored)",
       "position": [
-        0.12,
-        0.04,
-        0.12
+        0.0,
+        0.05181,
+        0.30005
       ],
       "normal": [
-        0.71,
         0.0,
-        0.71
+        0.0,
+        1.0
       ],
       "name_en": "Base (kaki candi)",
       "name_id": "Kaki Candi",
-      "text_en": "The lowest tier represents Bhurloka, the world of ordinary human life, in the three-part cosmology many Hindu-Buddhist candi in Java and Bali follow. It is also the structural foundation carrying the whole building's weight.",
-      "text_id": "Tingkat terbawah melambangkan Bhurloka, alam kehidupan manusia biasa, dalam kosmologi tiga tingkat yang dianut banyak candi Hindu-Buddha di Jawa dan Bali. Bagian ini juga menjadi fondasi struktural yang menopang seluruh bangunan."
+      "text_en": "The wide stepped base represents Bhurloka, the world of ordinary human life, in the three-part cosmology many Hindu-Buddhist candi in Java and Bali follow. It is also the structural foundation carrying the whole building's weight.",
+      "text_id": "Kaki candi berundak yang lebar melambangkan Bhurloka, alam kehidupan manusia biasa, dalam kosmologi tiga tingkat yang dianut banyak candi Hindu-Buddha di Jawa dan Bali. Bagian ini juga menjadi fondasi struktural yang menopang seluruh bangunan."
     },
     {
       "id": "body",
-      "part": "body",
+      "part": "body (mesh-anchored)",
       "position": [
-        0.09,
-        0.12,
-        0.09
+        0.0,
+        0.2176,
+        0.19939
       ],
       "normal": [
-        0.71,
         0.0,
-        0.71
+        0.0,
+        1.0
       ],
       "name_en": "Body (tubuh candi)",
       "name_id": "Tubuh Candi",
@@ -39,47 +44,29 @@
       "text_id": "Tubuh candi melambangkan Bhuvarloka, alam pertengahan. Pada candi sesungguhnya, bagian ini biasanya menyimpan bilik utama (garbhagriha) tempat arca dewa diletakkan."
     },
     {
-      "id": "relief",
-      "part": "relief",
+      "id": "roof",
+      "part": "roof (mesh-anchored)",
       "position": [
-        0.05,
-        0.12,
-        0.094
+        0.0,
+        0.28125,
+        0.15203
       ],
       "normal": [
         0.0,
         0.0,
         1.0
       ],
-      "name_en": "Relief panel",
-      "name_id": "Panel Relief",
-      "text_en": "Real candi walls are often carved with narrative reliefs -- story panels meant to be 'read' by walking around the building, teaching religious epics to visitors who could not read.",
-      "text_id": "Dinding candi asli sering dipahat relief naratif -- panel cerita yang dimaksudkan untuk 'dibaca' sambil mengelilingi bangunan, mengajarkan kisah keagamaan kepada pengunjung yang tidak bisa membaca."
-    },
-    {
-      "id": "roof",
-      "part": "roof",
-      "position": [
-        0.045,
-        0.27,
-        0.045
-      ],
-      "normal": [
-        0.71,
-        0.0,
-        0.71
-      ],
-      "name_en": "Roof (atap)",
-      "name_id": "Atap",
-      "text_en": "The tiered roof represents Svarloka, the heavens. Each receding tier steps the building visually toward the sky, toward the finial at its peak.",
-      "text_id": "Atap bertingkat melambangkan Svarloka, alam para dewa. Setiap tingkat yang mengecil membawa bangunan secara visual naik menuju langit, menuju puncak di ujungnya."
+      "name_en": "Tiered roof (atap)",
+      "name_id": "Atap Bertingkat",
+      "text_en": "The receding tiers of the roof represent Svarloka, the heavens. Each smaller tier steps the building visually toward the sky and toward the finial at its peak.",
+      "text_id": "Atap yang mengecil bertingkat melambangkan Svarloka, alam para dewa. Setiap tingkat yang makin kecil membawa bangunan secara visual naik menuju langit dan puncaknya."
     },
     {
       "id": "stupa",
-      "part": "stupa",
+      "part": "stupa (mesh-anchored)",
       "position": [
         0.0,
-        0.42,
+        0.454,
         0.0
       ],
       "normal": [
@@ -87,10 +74,28 @@
         1.0,
         0.0
       ],
-      "name_en": "Finial (stupa / puncak)",
+      "name_en": "Finial (puncak / stupa)",
       "name_id": "Puncak / Stupa",
       "text_en": "The finial crowns the temple and, in Hindu-Buddhist cosmology, represents the peak of Mount Meru -- the mythical cosmic mountain the entire candi is a model of.",
       "text_id": "Puncak menahkotai candi dan, dalam kosmologi Hindu-Buddha, melambangkan puncak Gunung Meru -- gunung kosmis mitologis yang direpresentasikan oleh seluruh bangunan candi."
+    },
+    {
+      "id": "perwara",
+      "part": "perwara (mesh-anchored)",
+      "position": [
+        0.25263,
+        0.05921,
+        0.28821
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "name_en": "Corner shrine (candi perwara)",
+      "name_id": "Candi Perwara",
+      "text_en": "The four small shrines at the corners are ancillary temples (candi perwara). In Javanese temple compounds they surround the main temple as smaller satellites, each a miniature version of the central shrine.",
+      "text_id": "Empat bangunan kecil di sudut adalah candi perwara, yaitu candi pendamping. Dalam kompleks percandian Jawa, candi-candi kecil ini mengelilingi candi utama sebagai satelit, masing-masing berupa versi kecil dari bangunan pusat."
     }
   ]
 }

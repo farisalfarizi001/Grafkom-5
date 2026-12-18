@@ -30,13 +30,13 @@ cd "/Users/hersanda/SEMESTER 5/GRAFIKA KOMPUTER/Module5"
 
 | Yang ingin dijalankan | Perintah singkat | Hasil yang diharapkan |
 |---|---|---|
-| Semua tes NeRF | `python3 tests.py` | `ALL CHECKS PASSED (17 ok)` (~6 dtk) |
+| Semua tes NeRF | `python3 tests.py` | `ALL CHECKS PASSED (58 ok)` (~6 dtk) |
 | E1: pinhole ray | `python3 ray_generator.py` | arah `(0.625, 0.000, -0.781)` |
 | E2: volume compositing | `python3 volume_render.py` | warna akhir `(0.500, 0.250, 0.250)` |
 | Buat dataset 8 view | `python3 capture.py` | 8 × `view_*.ppm` + `poses.json` |
 | Training voxel grid | `python3 fit_nerf_toy.py` | train **20.69 dB**, novel **14.44 dB** |
 | Diagnose-and-fix view coverage | `python3 nerf_bug.py` | buggy 9.30 dB vs fixed 12.02 dB (**+2.71 dB**) |
-| Build model AR (GLB + USDZ + hotspot) | `python3 ar_app/make_temple_glb.py` | `.glb` 9.4 KB, `.usdz` 11.2 KB, 5 hotspot |
+| Build model AR (GLB + USDZ + hotspot) | `python3 ar_app/make_model_glb.py` | `.glb` 51.5 KB (bertekstur), `.usdz` 67.5 KB, 5 hotspot |
 | Jalankan AR app lokal | `cd ar_app && python3 serve.py` | `http://localhost:8743/index.html` |
 | Verifikasi otomatis (Playwright) | `python3 ar_app/verify_ar_app.py` | `ALL CHECKS PASSED (13 ok)` |
 | Deploy publik (HTTPS) | push ke `main` | `https://farisalfarizi001.github.io/Grafkom-5/` |
@@ -133,7 +133,7 @@ Output akhir yang diharapkan:
 [ok] analytic vs finite-difference gradient, max|err| = 4.89e-11
 [ok] 8-view vs 2-view novel-view PSNR gap = 2.71 dB (want > 1.0 dB)
 
-ALL CHECKS PASSED (17 ok)
+ALL CHECKS PASSED (58 ok)
 ```
 
 ### 4.2 E1 — ray generator
@@ -195,12 +195,15 @@ novel-view PSNR improvement from spreading the views out: +2.71 dB
 ## 5. Build model AR (GLB + USDZ + hotspot)
 
 ```bash
-python3 ar_app/make_temple_glb.py
+python3 ar_app/make_model_glb.py        # AKTIF: model Modul 3 + tekstur
+# (fallback prosedural 6 kotak: python3 ar_app/make_temple_glb.py)
 ```
 
 ```text
-wrote .../ar_app/assets/pusaka_temple.glb (9.4 KB)  [Android Scene Viewer / WebXR / desktop]
-wrote .../ar_app/assets/pusaka_temple.usdz (11.2 KB)  [iOS AR Quick Look]
+source OBJ: 180 triangles, raw height 1.5200, signed volume -2.9764 (flipped inward winding)
+scale_factor=0.296053, target_height_m=0.45
+wrote .../ar_app/assets/pusaka_temple.glb (51.5 KB)
+wrote .../ar_app/assets/pusaka_temple.usdz (67.5 KB)
 wrote .../ar_app/assets/hotspots.json (5 hotspots)
 ```
 
@@ -374,8 +377,8 @@ python3 volume_render.py
 python3 capture.py
 python3 fit_nerf_toy.py
 python3 nerf_bug.py
-python3 tests.py                       # -> ALL CHECKS PASSED (17 ok)
-python3 ar_app/make_temple_glb.py      # -> .glb + .usdz + hotspots.json
+python3 tests.py                       # -> ALL CHECKS PASSED (58 ok)
+python3 ar_app/make_model_glb.py       # -> .glb + .usdz + hotspots.json (model Modul 3)
 cd ar_app && python3 serve.py &        # server lokal
 python3 verify_ar_app.py               # -> ALL CHECKS PASSED (13 ok)
 ```
