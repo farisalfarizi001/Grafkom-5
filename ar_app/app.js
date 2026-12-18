@@ -12,6 +12,9 @@
   const infoPanel = document.getElementById("info-panel");
   const infoTitle = document.getElementById("info-title");
   const infoText = document.getElementById("info-text");
+  const infoSources = document.getElementById("info-sources");
+  const infoSourcesHeading = document.getElementById("info-sources-heading");
+  const infoSourcesList = document.getElementById("info-sources-list");
   const infoClose = document.getElementById("info-close");
   const langToggle = document.getElementById("lang-toggle");
   const quizToggle = document.getElementById("quiz-toggle");
@@ -24,19 +27,49 @@
   let hotspots = [];
   let quizTarget = null;
   let quizScore = { correct: 0, attempts: 0 };
+  let activeHotspot = null;
 
   function t(hotspot, field) {
     return hotspot[`${field}_${lang}`];
   }
 
+  // Per-hotspot sources (attribution): rendered as real links that open in a
+  // new tab, with a localized heading.
+  function renderSources(hotspot) {
+    if (!infoSources || !infoSourcesList) return;
+    infoSourcesList.innerHTML = "";
+    const sources = Array.isArray(hotspot.sources) ? hotspot.sources : [];
+    if (sources.length === 0) {
+      infoSources.hidden = true;
+      return;
+    }
+    if (infoSourcesHeading) {
+      infoSourcesHeading.textContent = lang === "en" ? "Sources" : "Sumber";
+    }
+    sources.forEach((src) => {
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.href = src.url;
+      a.textContent = src.label || src.url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      li.appendChild(a);
+      infoSourcesList.appendChild(li);
+    });
+    infoSources.hidden = false;
+  }
+
   function showInfo(hotspot) {
+    activeHotspot = hotspot;
     infoTitle.textContent = t(hotspot, "name");
     infoText.textContent = t(hotspot, "text");
+    renderSources(hotspot);
     infoPanel.hidden = false;
   }
 
   function hideInfo() {
     infoPanel.hidden = true;
+    activeHotspot = null;
   }
 
   function pickNewQuizTarget() {
@@ -53,15 +86,19 @@
       return;
     }
     quizScore.attempts += 1;
+    activeHotspot = hotspot;
     if (hotspot.id === quizTarget.id) {
       quizScore.correct += 1;
       infoTitle.textContent = `Correct! / Benar!`;
       infoText.textContent = `${t(hotspot, "name")} -- ${t(hotspot, "text")}`;
+      renderSources(hotspot);
     } else {
       infoTitle.textContent = `Not quite / Belum tepat`;
       infoText.textContent = lang === "en"
         ? `That was the ${t(hotspot, "name")}. Looking for the ${t(quizTarget, "name")}.`
         : `Itu adalah ${t(hotspot, "name")}. Yang dicari adalah ${t(quizTarget, "name")}.`;
+      if (infoSourcesList) infoSourcesList.innerHTML = "";
+      if (infoSources) infoSources.hidden = true;
     }
     infoPanel.hidden = false;
     pickNewQuizTarget();
@@ -99,15 +136,18 @@
         pickNewQuizTarget();
       })
       .catch((err) => {
-        console.error("Could not load hotspots.json -- run make_temple_glb.py first.", err);
+        console.error("Could not load hotspots.json -- run make_model_glb.py first.", err);
       });
   }
 
   langToggle.addEventListener("click", () => {
     lang = lang === "en" ? "id" : "en";
     langToggle.textContent = lang === "en" ? "EN / ID" : "ID / EN";
-    if (!infoPanel.hidden && quizTarget) {
-      // refresh any open panel text in the new language
+    if (!infoPanel.hidden && activeHotspot && !quizMode) {
+      // refresh the open panel (title, text, source links) in the new language
+      showInfo(activeHotspot);
+    }
+    if (quizTarget) {
       quizTargetEl.textContent = t(quizTarget, "name");
     }
   });

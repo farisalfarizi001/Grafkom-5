@@ -168,8 +168,15 @@ def test_ar_model_and_hotspots():
     check("GLB winding is outward (mean centroid-normal dot > 0)", float(outward > 0), 1.0, tol=0)
 
     with open(hs_path, "r", encoding="utf-8") as f:
-        hotspots = json.load(f)["hotspots"]
+        payload = json.load(f)
+    hotspots = payload["hotspots"]
     check("hotspots.json has 5 hotspots", len(hotspots), 5, tol=0)
+    import re
+    check("hotspots.json records the source access date (YYYY-MM-DD)",
+          float(bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(payload.get("sources_accessed", ""))))),
+          1.0, tol=0)
+    all_urls = {s["url"] for h in hotspots for s in h.get("sources", [])}
+    check("hotspots.json cites at least 8 distinct source URLs", float(len(all_urls) >= 8), 1.0, tol=0)
     for h in hotspots:
         n = np.array(h["normal"], dtype=float)
         p = np.array(h["position"], dtype=float)
@@ -182,6 +189,20 @@ def test_ar_model_and_hotspots():
         for field in ("name_en", "name_id", "text_en", "text_id"):
             assert isinstance(h.get(field), str) and h[field].strip(), f"hotspot {h['id']} missing {field}"
             _checks += 1
+        # E: per-hotspot attribution -- every hotspot needs >= 1 https source
+        sources = h.get("sources")
+        assert isinstance(sources, list) and len(sources) >= 1, f"hotspot {h['id']} has no sources"
+        urls = []
+        for s in sources:
+            assert isinstance(s, dict), f"hotspot {h['id']} source is not an object"
+            assert isinstance(s.get("label"), str) and s["label"].strip(), \
+                f"hotspot {h['id']} source missing label"
+            assert isinstance(s.get("url"), str) and s["url"].startswith("https://"), \
+                f"hotspot {h['id']} source url is not https: {s.get('url')!r}"
+            urls.append(s["url"])
+        assert len(urls) == len(set(urls)), f"hotspot {h['id']} has duplicate source urls"
+        print(f"[ok] hotspot '{h['id']}' cites {len(sources)} https source(s)")
+        _checks += 1
 
     import zipfile
     from pxr import Usd, UsdGeom, UsdShade
@@ -196,10 +217,49 @@ def test_ar_model_and_hotspots():
     check("USDZ has 1 UsdUVTexture", len(tex), 1, tol=0)
 
 
+def _validate_readme_provenance(readme_text: str):
+    """README.md must document where the model, texture, and hotspot text come from."""
+    required_markers = [
+        "## Provenance",
+        "pusaka_model.obj",
+        "relief.ppm",
+        "Module 3",
+        "own work",
+        "https://en.wikipedia.org/wiki/Candi_of_Indonesia",
+    ]
+    missing = [m for m in required_markers if m not in readme_text]
+    if missing:
+        raise AssertionError(f"README missing provenance markers: {missing}")
+
+
+def test_readme_provenance_and_break_test():
+    import os
+    here = os.path.dirname(os.path.abspath(__file__))
+    with open(os.path.join(here, "README.md"), "r", encoding="utf-8") as f:
+        readme_text = f.read()
+
+    _validate_readme_provenance(readme_text)
+    global _checks
+    _checks += 1
+    print("[ok] README.md has a Provenance section (model, texture, hotspot sources)")
+
+    # Break-test: the same validator must reject a README that has no provenance.
+    broken_readme = "# Project\n\nNo provenance here.\n"
+    failed_as_expected = False
+    try:
+        _validate_readme_provenance(broken_readme)
+    except AssertionError:
+        failed_as_expected = True
+    assert failed_as_expected, "expected provenance check to fail on README without Provenance"
+    _checks += 1
+    print("[ok] break-test: provenance check fails on README without Provenance")
+
+
 if __name__ == "__main__":
     test_ray_generator()
     test_volume_render()
     test_backward_matches_finite_difference()
     test_view_coverage_diagnose_and_fix()
     test_ar_model_and_hotspots()
+    test_readme_provenance_and_break_test()
     print(f"\nALL CHECKS PASSED ({_checks} ok)")

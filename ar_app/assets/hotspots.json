@@ -6,6 +6,7 @@
     "raw_height_units": 1.52,
     "scale_factor": 0.296053
   },
+  "sources_accessed": "2026-12-18",
   "hotspots": [
     {
       "id": "base",
@@ -22,8 +23,22 @@
       ],
       "name_en": "Base (kaki candi)",
       "name_id": "Kaki Candi",
-      "text_en": "The wide stepped base represents Bhurloka, the world of ordinary human life, in the three-part cosmology many Hindu-Buddhist candi in Java and Bali follow. It is also the structural foundation carrying the whole building's weight.",
-      "text_id": "Kaki candi berundak yang lebar melambangkan Bhurloka, alam kehidupan manusia biasa, dalam kosmologi tiga tingkat yang dianut banyak candi Hindu-Buddha di Jawa dan Bali. Bagian ini juga menjadi fondasi struktural yang menopang seluruh bangunan."
+      "text_en": "The wide stepped base represents Bhurloka, the world of ordinary human life, in the three-part cosmology of many Hindu-Buddhist candi in Java. It is also the structural foundation carrying the whole building's weight.",
+      "text_id": "Kaki candi berundak yang lebar melambangkan Bhurloka, alam kehidupan manusia biasa, dalam kosmologi tiga tingkat yang dianut banyak candi Hindu-Buddha di Jawa. Bagian ini juga menjadi fondasi struktural yang menopang seluruh bangunan.",
+      "sources": [
+        {
+          "label": "Wikipedia - Candi of Indonesia",
+          "url": "https://en.wikipedia.org/wiki/Candi_of_Indonesia"
+        },
+        {
+          "label": "Dinas Kebudayaan DIY - Sekilas Mengenal Candi, Bagian dan Pembuatannya",
+          "url": "https://budaya.jogjaprov.go.id/berita/detail/1754-sekilas-mengenal-candi-bagian-dan-pembuatannya"
+        },
+        {
+          "label": "Encyclopaedia Britannica - Candi",
+          "url": "https://www.britannica.com/topic/candi"
+        }
+      ]
     },
     {
       "id": "body",
@@ -41,7 +56,21 @@
       "name_en": "Body (tubuh candi)",
       "name_id": "Tubuh Candi",
       "text_en": "The body represents Bhuvarloka, the middle realm. In a real candi this section usually holds the inner chamber (garbhagriha) where a statue of a deity was placed.",
-      "text_id": "Tubuh candi melambangkan Bhuvarloka, alam pertengahan. Pada candi sesungguhnya, bagian ini biasanya menyimpan bilik utama (garbhagriha) tempat arca dewa diletakkan."
+      "text_id": "Tubuh candi melambangkan Bhuvarloka, alam pertengahan. Pada candi sesungguhnya, bagian ini biasanya menyimpan bilik utama (garbhagriha) tempat arca dewa diletakkan.",
+      "sources": [
+        {
+          "label": "Wikipedia - Candi of Indonesia",
+          "url": "https://en.wikipedia.org/wiki/Candi_of_Indonesia"
+        },
+        {
+          "label": "Wikipedia - Garbhagriha",
+          "url": "https://en.wikipedia.org/wiki/Garbhagriha"
+        },
+        {
+          "label": "Dinas Kebudayaan DIY - Sekilas Mengenal Candi, Bagian dan Pembuatannya",
+          "url": "https://budaya.jogjaprov.go.id/berita/detail/1754-sekilas-mengenal-candi-bagian-dan-pembuatannya"
+        }
+      ]
     },
     {
       "id": "roof",
@@ -59,7 +88,21 @@
       "name_en": "Tiered roof (atap)",
       "name_id": "Atap Bertingkat",
       "text_en": "The receding tiers of the roof represent Svarloka, the heavens. Each smaller tier steps the building visually toward the sky and toward the finial at its peak.",
-      "text_id": "Atap yang mengecil bertingkat melambangkan Svarloka, alam para dewa. Setiap tingkat yang makin kecil membawa bangunan secara visual naik menuju langit dan puncaknya."
+      "text_id": "Atap yang mengecil bertingkat melambangkan Svarloka, alam para dewa. Setiap tingkat yang makin kecil membawa bangunan secara visual naik menuju langit dan puncaknya.",
+      "sources": [
+        {
+          "label": "Wikipedia - Candi of Indonesia",
+          "url": "https://en.wikipedia.org/wiki/Candi_of_Indonesia"
+        },
+        {
+          "label": "Dinas Kebudayaan DIY - Sekilas Mengenal Candi, Bagian dan Pembuatannya",
+          "url": "https://budaya.jogjaprov.go.id/berita/detail/1754-sekilas-mengenal-candi-bagian-dan-pembuatannya"
+        },
+        {
+          "label": "Kompas.com - Svarloka, Atap Candi yang Mewakili Dunia Dewa",
+          "url": "https://www.kompas.com/stori/read/2023/02/07/170000279/svarloka-atap-candi-yang-mewakili-dunia-dewa"
+        }
+      ]
     },
     {
       "id": "stupa",
@@ -77,7 +120,21 @@
       "name_en": "Finial (puncak / stupa)",
       "name_id": "Puncak / Stupa",
       "text_en": "The finial crowns the temple and, in Hindu-Buddhist cosmology, represents the peak of Mount Meru -- the mythical cosmic mountain the entire candi is a model of.",
-      "text_id": "Puncak menahkotai candi dan, dalam kosmologi Hindu-Buddha, melambangkan puncak Gunung Meru -- gunung kosmis mitologis yang direpresentasikan oleh seluruh bangunan candi."
+      "text_id": "Puncak menahkotai candi dan, dalam kosmologi Hindu-Buddha, melambangkan puncak Gunung Meru -- gunung kosmis mitologis yang direpresentasikan oleh seluruh bangunan candi.",
+      "sources": [
+        {
+          "label": "Wikipedia - Candi of Indonesia",
+          "url": "https://en.wikipedia.org/wiki/Candi_of_Indonesia"
+        },
+        {
+          "label": "Wikipedia - Mount Meru",
+          "url": "https://en.wikipedia.org/wiki/Mount_Meru"
+        },
+        {
+          "label": "Wikipedia - Stupa",
+          "url": "https://en.wikipedia.org/wiki/Stupa"
+        }
+      ]
     },
     {
       "id": "perwara",
@@ -94,8 +151,22 @@
       ],
       "name_en": "Corner shrine (candi perwara)",
       "name_id": "Candi Perwara",
-      "text_en": "The four small shrines at the corners are ancillary temples (candi perwara). In Javanese temple compounds they surround the main temple as smaller satellites, each a miniature version of the central shrine.",
-      "text_id": "Empat bangunan kecil di sudut adalah candi perwara, yaitu candi pendamping. Dalam kompleks percandian Jawa, candi-candi kecil ini mengelilingi candi utama sebagai satelit, masing-masing berupa versi kecil dari bangunan pusat."
+      "text_en": "The four small shrines at the corners are ancillary temples (candi perwara). In Javanese temple compounds, these smaller companion shrines surround the main temple in regular rows.",
+      "text_id": "Empat bangunan kecil di sudut adalah candi perwara. Dalam kompleks percandian di Jawa, candi pendamping yang lebih kecil ini mengelilingi candi utama dalam barisan yang rapi.",
+      "sources": [
+        {
+          "label": "Wikipedia - Candi of Indonesia",
+          "url": "https://en.wikipedia.org/wiki/Candi_of_Indonesia"
+        },
+        {
+          "label": "Wikipedia (Indonesia) - Candi",
+          "url": "https://id.wikipedia.org/wiki/Candi"
+        },
+        {
+          "label": "Dinas Kebudayaan DIY - Sekilas Mengenal Candi, Bagian dan Pembuatannya",
+          "url": "https://budaya.jogjaprov.go.id/berita/detail/1754-sekilas-mengenal-candi-bagian-dan-pembuatannya"
+        }
+      ]
     }
   ]
 }

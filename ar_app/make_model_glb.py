@@ -338,13 +338,14 @@ HOTSPOT_TEXT = {
     "base": dict(
         name_en="Base (kaki candi)", name_id="Kaki Candi",
         text_en="The wide stepped base represents Bhurloka, the world of ordinary "
-                "human life, in the three-part cosmology many Hindu-Buddhist candi "
-                "in Java and Bali follow. It is also the structural foundation "
+                "human life, in the three-part cosmology of many Hindu-Buddhist "
+                "candi in Java. It is also the structural foundation "
                 "carrying the whole building's weight.",
         text_id="Kaki candi berundak yang lebar melambangkan Bhurloka, alam kehidupan "
                 "manusia biasa, dalam kosmologi tiga tingkat yang dianut banyak candi "
-                "Hindu-Buddha di Jawa dan Bali. Bagian ini juga menjadi fondasi "
-                "struktural yang menopang seluruh bangunan."),
+                "Hindu-Buddha di Jawa. Bagian ini juga menjadi fondasi "
+                "struktural yang menopang seluruh bangunan.",
+        sources=["candi_en", "jogja", "britannica"]),
     "body": dict(
         name_en="Body (tubuh candi)", name_id="Tubuh Candi",
         text_en="The body represents Bhuvarloka, the middle realm. In a real candi "
@@ -352,7 +353,8 @@ HOTSPOT_TEXT = {
                 "a statue of a deity was placed.",
         text_id="Tubuh candi melambangkan Bhuvarloka, alam pertengahan. Pada candi "
                 "sesungguhnya, bagian ini biasanya menyimpan bilik utama (garbhagriha) "
-                "tempat arca dewa diletakkan."),
+                "tempat arca dewa diletakkan.",
+        sources=["candi_en", "garbhagriha", "jogja"]),
     "roof": dict(
         name_en="Tiered roof (atap)", name_id="Atap Bertingkat",
         text_en="The receding tiers of the roof represent Svarloka, the heavens. "
@@ -360,7 +362,8 @@ HOTSPOT_TEXT = {
                 "toward the finial at its peak.",
         text_id="Atap yang mengecil bertingkat melambangkan Svarloka, alam para dewa. "
                 "Setiap tingkat yang makin kecil membawa bangunan secara visual naik "
-                "menuju langit dan puncaknya."),
+                "menuju langit dan puncaknya.",
+        sources=["candi_en", "jogja", "kompas"]),
     "stupa": dict(
         name_en="Finial (puncak / stupa)", name_id="Puncak / Stupa",
         text_en="The finial crowns the temple and, in Hindu-Buddhist cosmology, "
@@ -368,17 +371,52 @@ HOTSPOT_TEXT = {
                 "the entire candi is a model of.",
         text_id="Puncak menahkotai candi dan, dalam kosmologi Hindu-Buddha, "
                 "melambangkan puncak Gunung Meru -- gunung kosmis mitologis yang "
-                "direpresentasikan oleh seluruh bangunan candi."),
+                "direpresentasikan oleh seluruh bangunan candi.",
+        sources=["candi_en", "meru", "stupa"]),
     "perwara": dict(
         name_en="Corner shrine (candi perwara)", name_id="Candi Perwara",
         text_en="The four small shrines at the corners are ancillary temples "
-                "(candi perwara). In Javanese temple compounds they surround the "
-                "main temple as smaller satellites, each a miniature version of the "
-                "central shrine.",
-        text_id="Empat bangunan kecil di sudut adalah candi perwara, yaitu candi "
-                "pendamping. Dalam kompleks percandian Jawa, candi-candi kecil ini "
-                "mengelilingi candi utama sebagai satelit, masing-masing berupa "
-                "versi kecil dari bangunan pusat."),
+                "(candi perwara). In Javanese temple compounds, these smaller "
+                "companion shrines surround the main temple in regular rows.",
+        text_id="Empat bangunan kecil di sudut adalah candi perwara. Dalam kompleks "
+                "percandian di Jawa, candi pendamping yang lebih kecil ini "
+                "mengelilingi candi utama dalam barisan yang rapi.",
+        sources=["candi_en", "candi_id", "jogja"]),
+}
+
+# ---------------------------------------------------------------------------
+# Per-hotspot sources / attribution (E)
+# ---------------------------------------------------------------------------
+# Every educational claim in HOTSPOT_TEXT is backed by public references,
+# stored in hotspots.json under each hotspot's "sources" and rendered as
+# clickable links in the info panel. "jogja" is the official cultural agency
+# of the Yogyakarta Special Region; the rest are encyclopedic/news references.
+SOURCES_ACCESSED = "2026-12-18"
+SOURCES = {
+    "candi_en": dict(
+        label="Wikipedia - Candi of Indonesia",
+        url="https://en.wikipedia.org/wiki/Candi_of_Indonesia"),
+    "candi_id": dict(
+        label="Wikipedia (Indonesia) - Candi",
+        url="https://id.wikipedia.org/wiki/Candi"),
+    "garbhagriha": dict(
+        label="Wikipedia - Garbhagriha",
+        url="https://en.wikipedia.org/wiki/Garbhagriha"),
+    "meru": dict(
+        label="Wikipedia - Mount Meru",
+        url="https://en.wikipedia.org/wiki/Mount_Meru"),
+    "stupa": dict(
+        label="Wikipedia - Stupa",
+        url="https://en.wikipedia.org/wiki/Stupa"),
+    "jogja": dict(
+        label="Dinas Kebudayaan DIY - Sekilas Mengenal Candi, Bagian dan Pembuatannya",
+        url="https://budaya.jogjaprov.go.id/berita/detail/1754-sekilas-mengenal-candi-bagian-dan-pembuatannya"),
+    "britannica": dict(
+        label="Encyclopaedia Britannica - Candi",
+        url="https://www.britannica.com/topic/candi"),
+    "kompas": dict(
+        label="Kompas.com - Svarloka, Atap Candi yang Mewakili Dunia Dewa",
+        url="https://www.kompas.com/stori/read/2023/02/07/170000279/svarloka-atap-candi-yang-mewakili-dunia-dewa"),
 }
 
 
@@ -397,8 +435,10 @@ def build_hotspots(pos, nrm, raw_height, scale_factor):
     hotspots = []
     for hid, (yfrac, pref) in picks.items():
         p, n = pick_surface_hotspot(pos, nrm, yfrac, pref)
+        meta = dict(HOTSPOT_TEXT[hid])
+        meta["sources"] = [dict(SOURCES[key]) for key in meta["sources"]]
         hotspots.append(dict(id=hid, part=f"{hid} (mesh-anchored)", position=p, normal=n,
-                             **HOTSPOT_TEXT[hid]))
+                             **meta))
     return hotspots
 
 
@@ -423,6 +463,7 @@ def main():
             "raw_height_units": round(raw_h, 6),
             "scale_factor": round(k, 6),
         },
+        "sources_accessed": SOURCES_ACCESSED,
         "hotspots": hotspots,
     }
     with open(HOTSPOTS_PATH, "w", encoding="utf-8") as f:
@@ -435,7 +476,8 @@ def main():
     print(f"wrote {USDZ_PATH} ({os.path.getsize(USDZ_PATH) / 1024:.1f} KB)")
     print(f"wrote {HOTSPOTS_PATH} ({len(hotspots)} hotspots)")
     for h in hotspots:
-        print(f"  {h['id']:8s} pos={h['position']} n={h['normal']}")
+        print(f"  {h['id']:8s} pos={h['position']} n={h['normal']} "
+              f"({len(h['sources'])} sources)")
 
 
 if __name__ == "__main__":

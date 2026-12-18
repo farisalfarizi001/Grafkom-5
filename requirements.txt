@@ -2,6 +2,7 @@
 numpy>=1.24
 pygltflib>=1.16          # builds ar_app/assets/pusaka_temple.glb (pure Python, no compiled deps)
 usd-core>=23.11          # builds ar_app/assets/pusaka_temple.usdz for iOS AR Quick Look
+pillow>=9                # converts Module 3 relief.ppm -> relief.png for glTF/USD textures
 matplotlib>=3.7          # only for ../../figures/make_figures_m5.py
 
 # Optional, heavier: automated headless-browser verification of the AR app

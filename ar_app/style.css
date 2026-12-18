@@ -116,6 +116,8 @@ model-viewer {
   bottom: 16px;
   transform: translateX(-50%);
   width: min(92%, 420px);
+  max-height: 62vh;
+  overflow-y: auto;
   background: var(--panel-bg);
   border-radius: 12px;
   padding: 1rem 1.2rem;
@@ -132,6 +134,36 @@ model-viewer {
   margin: 0;
   font-size: 0.92rem;
   line-height: 1.4;
+}
+
+.info-sources {
+  margin-top: 0.65rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid #e5e7eb;
+  color: #4b5563;
+}
+
+.info-sources h3 {
+  margin: 0 0 0.2rem 0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #6b7280;
+}
+
+.info-sources ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
+.info-sources li { margin: 0.1rem 0; }
+
+.info-sources a {
+  color: var(--primary);
+  word-break: break-word;
 }
 
 .info-close {

@@ -15,6 +15,7 @@ perintah.
 | NumPy | 1.26.4 |
 | pygltflib | 1.16.5 |
 | usd-core | 26.11 |
+| Pillow | 12.2.0 |
 | Playwright | 1.62.0 + Chromium headless shell |
 | OS | macOS (Apple Silicon) |
 
@@ -30,15 +31,15 @@ cd "/Users/hersanda/SEMESTER 5/GRAFIKA KOMPUTER/Module5"
 
 | Yang ingin dijalankan | Perintah singkat | Hasil yang diharapkan |
 |---|---|---|
-| Semua tes NeRF | `python3 tests.py` | `ALL CHECKS PASSED (58 ok)` (~6 dtk) |
+| Semua tes (NeRF + aset AR) | `python3 tests.py` | `ALL CHECKS PASSED (67 ok)` (~6 dtk) |
 | E1: pinhole ray | `python3 ray_generator.py` | arah `(0.625, 0.000, -0.781)` |
 | E2: volume compositing | `python3 volume_render.py` | warna akhir `(0.500, 0.250, 0.250)` |
 | Buat dataset 8 view | `python3 capture.py` | 8 × `view_*.ppm` + `poses.json` |
 | Training voxel grid | `python3 fit_nerf_toy.py` | train **20.69 dB**, novel **14.44 dB** |
 | Diagnose-and-fix view coverage | `python3 nerf_bug.py` | buggy 9.30 dB vs fixed 12.02 dB (**+2.71 dB**) |
-| Build model AR (GLB + USDZ + hotspot) | `python3 ar_app/make_model_glb.py` | `.glb` 51.5 KB (bertekstur), `.usdz` 67.5 KB, 5 hotspot |
+| Build model AR (GLB + USDZ + hotspot) | `python3 ar_app/make_model_glb.py` | `.glb` 51.5 KB (bertekstur), `.usdz` 67.5 KB, 5 hotspot + 3 sumber masing-masing |
 | Jalankan AR app lokal | `cd ar_app && python3 serve.py` | `http://localhost:8743/index.html` |
-| Verifikasi otomatis (Playwright) | `python3 ar_app/verify_ar_app.py` | `ALL CHECKS PASSED (13 ok)` |
+| Verifikasi otomatis (Playwright) | `python3 ar_app/verify_ar_app.py` | `ALL CHECKS PASSED (17 ok)` |
 | Deploy publik (HTTPS) | push ke `main` | `https://farisalfarizi001.github.io/Grafkom-5/` |
 
 > **Penting:** AR app **tidak bisa** dibuka lewat double-click `index.html`
@@ -61,8 +62,9 @@ Isi `requirements.txt`:
 | Paket | Dipakai oleh |
 |---|---|
 | `numpy` | semua kode NeRF |
-| `pygltflib` | `ar_app/make_temple_glb.py` → `.glb` |
-| `usd-core` | `ar_app/make_temple_glb.py` → `.usdz` (iOS Quick Look) |
+| `pygltflib` | `ar_app/make_model_glb.py` → `.glb` |
+| `usd-core` | `ar_app/make_model_glb.py` → `.usdz` (iOS Quick Look) |
+| `pillow` | `ar_app/make_model_glb.py` → konversi `relief.ppm` ke `relief.png` |
 
 Untuk verifikasi browser (opsional, tidak perlu untuk menjalankan app):
 
@@ -75,7 +77,7 @@ python3 -m playwright install chromium        # ~100 MB
 
 - **Desktop**: Chrome/Edge/Firefox untuk melihat halaman dan hotspot.
 - **iPhone**: **Safari** (Chrome di iOS tidak bisa membuka AR Quick Look).
-  Butuh iOS 12+; diuji di iPhone XR, iOS 18.7.12.
+  Butuh iOS 12+; sudah diuji di iPhone lewat Safari → AR Quick Look (model dan versi iOS belum tercatat di README).
 - **Android**: Chrome → Scene Viewer (memakai `.glb`).
 
 ### 2.3 Git (khusus deploy)
@@ -95,7 +97,7 @@ Module5/
 ├── capture.py                # 8 view sintetik (poses.json + PPM)
 ├── fit_nerf_toy.py           # training + PSNR train/novel + PPM pembanding
 ├── nerf_bug.py               # 2 view vs 8 view (diagnose-and-fix)
-├── tests.py                  # 17 pemeriksaan
+├── tests.py                  # 67 pemeriksaan (NeRF + aset AR + sumber + provenance)
 ├── requirements.txt          # dependency runtime
 ├── requirements-dev.txt      # dependency verifikasi (Playwright)
 ├── README.md                 # dokumentasi utama + tabel Verified
@@ -108,12 +110,14 @@ Module5/
     ├── app.js                # hotspot, quiz, toggle EN/ID
     ├── style.css
     ├── serve.py              # HTTP server + MIME AR yang benar
-    ├── verify_ar_app.py      # cek otomatis via Playwright (13 ok)
-    ├── make_temple_glb.py    # generator model: GLB + USDZ + hotspots.json
+    ├── verify_ar_app.py      # cek otomatis via Playwright (17 ok)
+    ├── make_model_glb.py     # AKTIF: OBJ+PPM Modul 3 -> GLB + USDZ + hotspots.json (+ sumber)
+    ├── make_temple_glb.py    # fallback prosedural 6 kotak (starter)
+    ├── source_assets/        # pusaka_model.obj, relief.ppm, relief.png
     ├── assets/
     │   ├── pusaka_temple.glb   # Android / desktop
     │   ├── pusaka_temple.usdz  # iPhone AR Quick Look (ios-src)
-    │   └── hotspots.json       # 5 hotspot dwibahasa
+    │   └── hotspots.json       # 5 hotspot dwibahasa + 3 sumber per hotspot
     └── screenshots/          # bukti render headless
 ```
 
@@ -133,7 +137,7 @@ Output akhir yang diharapkan:
 [ok] analytic vs finite-difference gradient, max|err| = 4.89e-11
 [ok] 8-view vs 2-view novel-view PSNR gap = 2.71 dB (want > 1.0 dB)
 
-ALL CHECKS PASSED (58 ok)
+ALL CHECKS PASSED (67 ok)
 ```
 
 ### 4.2 E1 — ray generator
@@ -211,12 +215,25 @@ Kenapa dua container:
 
 | File | Dipakai siapa | Format |
 |---|---|---|
-| `pusaka_temple.glb` | Android Scene Viewer, WebXR, desktop | glTF binary, 6 mesh/material flat |
-| `pusaka_temple.usdz` | iPhone AR Quick Look (`ios-src`) | USDZ (ZIP STORED, 64-byte aligned), 6 mesh + `UsdPreviewSurface` |
+| `pusaka_temple.glb` | Android Scene Viewer, WebXR, desktop | glTF binary, 1 mesh bertekstur (180 segitiga, 1 material + PNG tertanam) |
+| `pusaka_temple.usdz` | iPhone AR Quick Look (`ios-src`) | USDZ (ZIP STORED, 64-byte aligned), 1 mesh + `UsdUVTexture` + `UsdPreviewSurface` (PNG tertanam) |
 
-Keduanya dibangun dari dict `PARTS` yang sama, jadi geometrinya tidak bisa
-berbeda. Build bersifat deterministik: GLB byte-identik tiap kali
-(`71f19e78…`), USDZ byte-stabil (`12410a3b…`).
+Keduanya dibangun dari geometri hasil parse `pusaka_model.obj` yang sama
+oleh `make_model_glb.py`, jadi geometrinya tidak bisa berbeda. Build bersifat
+deterministik: GLB byte-identik tiap kali (`764a8238…`), USDZ byte-stabil
+(`28aa77bf…`).
+
+### 5.1 Sumber per hotspot (E)
+
+Setiap hotspot di `hotspots.json` punya array `sources` berisi `{label, url}`
+(3 sumber per hotspot; 8 URL unik, diakses `2026-12-18`):
+Wikipedia (Candi of Indonesia, Garbhagriha, Mount Meru, Stupa, Candi versi
+Indonesia), Dinas Kebudayaan DIY, Encyclopaedia Britannica (Candi), dan
+Kompas.com (Svarloka). Di app, daftar ini tampil di panel info sebagai link
+yang bisa diklik (buka tab baru), dengan judul "Sources" / "Sumber".
+`hotspots.json` juga mencatat `sources_accessed`. Klaim yang belum bersumber
+spesifik (geometri model yang disederhanakan) didaftar di README bagian
+"Claims not specifically sourced".
 
 Cek cepat USDZ tanpa HP:
 
@@ -280,7 +297,7 @@ cd ar_app
 python3 verify_ar_app.py         # default http://localhost:8743
 ```
 
-Output yang diharapkan (13 ok):
+Output yang diharapkan (17 ok):
 
 ```text
 [ok] model-viewer element exists
@@ -292,12 +309,16 @@ Output yang diharapkan (13 ok):
 [ok] model-viewer has an ios-src for iPhone (AR Quick Look)
 [ok] ios-src asset fetches successfully (assets/pusaka_temple.usdz -> 200)
 [ok] ios-src asset is a real .usdz (ZIP magic bytes)
-[ok] clicking a hotspot opens the info panel (...)
-[ok] language toggle changes the panel text (...)
+[ok] clicking a hotspot opens the info panel (title='Finial (puncak / stupa)')
+[ok] info panel lists clickable sources (3 links, heading 'Sources')
+[ok] sources heading is in English ('Sources') on first load
+[ok] language toggle changes the open panel text ('Finial (puncak / stupa)' -> 'Puncak / Stupa')
+[ok] sources heading is localised to Indonesian ('Sumber')
+[ok] every hotspot shows >= 1 https source link (5/5)
 [ok] quiz mode picks a target (...)
 [ok] no uncaught JS errors on the page
 
-ALL CHECKS PASSED (13 ok)
+ALL CHECKS PASSED (17 ok)
 ```
 
 Script juga menimpa file di `ar_app/screenshots/`.
@@ -318,7 +339,7 @@ meng-upload folder `ar_app/` sebagai root situs).
 
 Status sekarang: **AKTIF** (sejak 2026-12-18). Source sudah diset ke
 GitHub Actions, workflow `2e418a4` sukses, dan situs live di
-`https://farisalfarizi001.github.io/Grafkom-5/` (diverifikasi 13 ok).
+`https://farisalfarizi001.github.io/Grafkom-5/` (diverifikasi 17 ok).
 
 ### 7.2 Push perubahan
 
@@ -361,7 +382,7 @@ curl -sI https://farisalfarizi001.github.io/Grafkom-5/ | head -1
 | Hotspot tidak muncul saat kamera AR terbuka | batasan AR Quick Look / Scene Viewer (hanya render model native) | bukan bug; lihat README "Known limitations" |
 | Halaman `.github.io` → 404 | Pages belum aktif atau deploy belum selesai | cek Settings → Pages dan tab Actions |
 | Workflow gagal di `Setup Pages` | Pages belum di-set ke GitHub Actions | Settings → Pages → Source → GitHub Actions → push lagi |
-| `compress_type` / USDZ ditolak Quick Look | file di-zip ulang manual | selalu generate lewat `python3 ar_app/make_temple_glb.py` |
+| `compress_type` / USDZ ditolak Quick Look | file di-zip ulang manual | selalu generate lewat `python3 ar_app/make_model_glb.py` |
 | `verify_ar_app.py`: `ModuleNotFoundError: playwright` | dev dependency belum ada | `python3 -m pip install -r requirements-dev.txt && python3 -m playwright install chromium` |
 
 ---
@@ -376,10 +397,10 @@ python3 volume_render.py
 python3 capture.py
 python3 fit_nerf_toy.py
 python3 nerf_bug.py
-python3 tests.py                       # -> ALL CHECKS PASSED (58 ok)
+python3 tests.py                       # -> ALL CHECKS PASSED (67 ok)
 python3 ar_app/make_model_glb.py       # -> .glb + .usdz + hotspots.json (model Modul 3)
 cd ar_app && python3 serve.py &        # server lokal
-python3 verify_ar_app.py               # -> ALL CHECKS PASSED (13 ok)
+python3 verify_ar_app.py               # -> ALL CHECKS PASSED (17 ok)
 ```
 
 Setelah itu: buka URL GitHub Pages di iPhone (Safari) / Android (Chrome) dan

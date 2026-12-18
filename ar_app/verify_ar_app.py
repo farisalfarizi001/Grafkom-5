@@ -103,20 +103,63 @@ def main():
         check(f"clicking a hotspot opens the info panel (title='{title}')",
               not page.evaluate("document.getElementById('info-panel').hidden") and len(title) > 0)
 
+        # E: per-hotspot attribution -- the panel must list real https source
+        # links that open in a new tab.
+        sources = page.evaluate("""
+            () => {
+                const box = document.getElementById('info-sources');
+                const links = [...document.querySelectorAll('#info-sources-list a')];
+                return {
+                    visible: !!box && !box.hidden,
+                    heading: document.getElementById('info-sources-heading')?.textContent || '',
+                    count: links.length,
+                    allHttps: links.length > 0 && links.every((a) => a.href.startsWith('https://')),
+                    newTab: links.length > 0 && links.every((a) => a.target === '_blank'
+                        && (a.rel || '').includes('noopener')),
+                };
+            }
+        """)
+        check(f"info panel lists clickable sources ({sources['count']} links, heading '{sources['heading']}')",
+              sources["visible"] and sources["count"] >= 1 and sources["allHttps"] and sources["newTab"])
+        check("sources heading is in English ('Sources') on first load", sources["heading"] == "Sources")
+
         page.click("#lang-toggle")
-        page.click("button[slot='hotspot-stupa']")
-        page.wait_for_timeout(300)
+        page.wait_for_timeout(200)
         title_id = page.inner_text("#info-title")
-        check(f"language toggle changes the panel text ('{title}' -> '{title_id}')", title != title_id)
+        check(f"language toggle changes the open panel text ('{title}' -> '{title_id}')", title != title_id)
+        check("sources heading is localised to Indonesian ('Sumber')",
+              page.evaluate("document.getElementById('info-sources-heading').textContent") == "Sumber")
+
+        # E: every hotspot must render at least one https source link
+        per_hotspot = {}
+        for hid in ["base", "body", "roof", "stupa", "perwara"]:
+            if not page.evaluate("document.getElementById('info-panel').hidden"):
+                page.click("#info-close")
+            page.click(f"button[slot='hotspot-{hid}']")
+            page.wait_for_timeout(120)
+            per_hotspot[hid] = page.evaluate("""
+                () => {
+                    const links = [...document.querySelectorAll('#info-sources-list a')];
+                    return {
+                        count: links.length,
+                        allHttps: links.every((a) => a.href.startsWith('https://')),
+                    };
+                }
+            """)
+        with_sources = sum(1 for v in per_hotspot.values() if v["count"] >= 1 and v["allHttps"])
+        check(f"every hotspot shows >= 1 https source link ({with_sources}/{len(per_hotspot)})",
+              with_sources == len(per_hotspot))
 
         page.click("#info-close")
+        page.wait_for_timeout(150)
+        page.screenshot(path=os.path.join(SCREENSHOT_DIR, "m5_ar_overview.png"))
+
         page.click("#quiz-toggle")
         page.wait_for_timeout(300)
         quiz_target = page.inner_text("#quiz-target")
         check(f"quiz mode picks a target ('{quiz_target}')",
               not page.evaluate("document.getElementById('quiz-banner').hidden") and len(quiz_target) > 0)
 
-        page.screenshot(path=os.path.join(SCREENSHOT_DIR, "m5_ar_overview.png"))
         check("no uncaught JS errors on the page", len(page_errors) == 0)
 
         browser.close()
