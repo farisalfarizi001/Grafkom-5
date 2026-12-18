@@ -22,6 +22,7 @@ python volume_render.py             # E2: composite 3 samples -> 1 pixel
 python capture.py                   # writes data/pusaka_capture/ (8 synthetic views)
 python fit_nerf_toy.py              # trains a voxel grid on the capture; novel-view PSNR
 python nerf_bug.py                  # diagnose-and-fix: 2 clustered views vs 8 spread views
+python experiment_sigma_init.py     # G: sweep sigma_raw init -> docs/figures/sigma_init_sweep.png
 python tests.py                     # -> ALL CHECKS PASSED (67 ok), ~10 s
 
 cd ar_app
@@ -107,12 +108,28 @@ nothing else -- the workflow uploads `ar_app` as the site root.
 | `capture.py` | deterministic 8-view ring capture of the toy scene (COLMAP-style `poses.json` + PPM images) | Case Study input |
 | `fit_nerf_toy.py` | trains the grid on the capture; reports train/novel-view PSNR; writes comparison PPMs | Case Study evidence |
 | `nerf_bug.py` | diagnose-and-fix: 2 clustered views vs 8 spread views, same novel view, PSNR gap | Lab 2 diagnose-and-fix |
-| `tests.py` | E1-E2 + an analytic-vs-finite-difference gradient check + the view-coverage regression | MASTER Sec 11.2 |
+| `experiment_sigma_init.py` | G: sweeps initial `sigma_raw` (`-5, -2, 0, +2`), prints MSE/novel PSNR table, writes `docs/figures/sigma_init_sweep.png` | pitfall experiment (crushed gradient) |
+| `tests.py` | E1-E2 + analytic-vs-finite-difference gradient check + view-coverage regression + AR asset/hotspot/source checks + README Provenance validator (with break-test) | MASTER Sec 11.2 |
 | `ar_app/make_model_glb.py` | **active build**: converts Module 3's `source_assets/pusaka_model.obj` (180 tris) + `relief.ppm` -> `pusaka_temple.glb` (1 texture, 0.45 m), `pusaka_temple.usdz` (UsdUVTexture network), `hotspots.json` (5 mesh-anchored hotspots, each with 3 cited `sources`). Fixes the Module 3 OBJ's inward winding via signed volume | AR model + content + attribution |
 | `ar_app/make_temple_glb.py` | procedural 6-primitive fallback/starter generator (6 flat materials, no texture); writes the same three output files | reference / fallback |
 | `ar_app/index.html`, `app.js`, `style.css` | the **Pusaka3D AR Explainer**: `<model-viewer>` + AR button (`src` GLB for Android, `ios-src` USDZ for iPhone) + tap-to-learn hotspots + clickable per-hotspot sources + a quiz mode + EN/ID toggle | Lab 3 "ship" deliverable |
 | `ar_app/serve.py` | static http server that sends `model/vnd.usdz+zip` and `model/gltf-binary` (iPhone Quick Look rejects a `.usdz` served as octet-stream) and prints the LAN URLs for phone testing | phone-test serving |
 | `ar_app/verify_ar_app.py` | headless-Chromium (Playwright) end-to-end check of the app, screenshots included | automated AR-app verification |
+
+## Docs & evidence
+
+| File | Contents |
+|---|---|
+| `docs/REPORT_DRAFT.md` | full A1–A5 analysis report with the actual numbers from this repo |
+| `docs/baseline_starter.md` | baseline NeRF numbers before modifications |
+| `docs/diagnose_and_fix.md` | 2-view vs 8-view view-coverage experiment, actual results + why training PSNR alone misleads |
+| `docs/sigma_init_sweep.md` | G: `sigma_raw` initialisation sweep table, interpretation, limitations (+ `docs/figures/sigma_init_sweep.png`) |
+| `docs/toolchain.md` | tool versions, verification results, physical-device test status |
+| `docs/viva_cheatsheet.md` | key functions, formulas, and why each exists (viva prep) |
+| `docs/lab2_e1_e2_output.txt` | verbatim E1/E2 outputs |
+| `docs/hotspot_notes.md` | hotspot placements, normal-based culling, honest occlusion limitations |
+| `docs/clean_clone_transcript.txt` | clean-clone reproduction transcript |
+| `docs/figures/` | rendered novel-view / diagnose-and-fix comparisons (PNG) + sigma sweep plot |
 
 ## What `python tests.py` asserts
 
@@ -147,9 +164,12 @@ nothing else -- the workflow uploads `ar_app` as the site root.
 - **`sigma_raw` initialised at `-5.0` (an "empty" starting scene) silently
   stalled training.** `softplus'(x) = sigmoid(x)`, and `sigmoid(-5) ~ 0.0067`
   -- the density gradient was crushed by that factor from the very first
-  step, so 300 iterations barely moved the loss (`0.1107 -> 0.1100`).
-  Re-initialising at `sigma_raw = 0` (density `ln 2`, a neutral "half-there"
-  start) fixed it immediately (loss `0.137 -> 0.009` over 800 iterations).
+  step. The G sweep (`experiment_sigma_init.py`, 800 iterations) confirms it:
+  `sigma_raw = -5.0` only reaches train MSE `0.04797` and novel PSNR
+  `9.73 dB`, whereas the neutral `sigma_raw = 0` start reaches MSE `0.00912`
+  and `14.44 dB` (and `-2.0` is best on this mostly-empty scene at
+  `0.00822` / `19.56 dB`; `+2.0` starts too dense at `11.24 dB`). Full table
+  and plot: `docs/sigma_init_sweep.md`, `docs/figures/sigma_init_sweep.png`.
   Kept as a named pitfall in `Module5_EN.tex` -- exactly the kind of "the
   gradient exists in principle but is numerically dead" bug this course's
   diagnose-and-fix doctrine is meant to catch.
@@ -257,6 +277,8 @@ nothing else -- the workflow uploads `ar_app` as the site root.
 | `ar_app/make_model_glb.py` (after E: per-hotspot sources) | **run green** — `hotspots.json` has 3 cited sources per hotspot (8 distinct https URLs, `sources_accessed: 2026-12-18`); GLB sha256 `764a8238…` and USDZ sha256 `28aa77bf…` unchanged by E and byte-identical across rebuilds | 2026-12-18 | Pillow 12.2.0, pygltflib 1.16.5, usd-core 26.11 |
 | `python tests.py` (after E) | **ALL CHECKS PASSED (67 ok)** — 58 from B+C + per-hotspot source checks (5) + access-date and `>= 8` distinct https URLs (2) + README Provenance validator and break-test (2) | 2026-12-18 | Python 3.11.0, NumPy 1.26.4, usd-core 26.11 |
 | `ar_app/verify_ar_app.py` (after E) | **ALL CHECKS PASSED (17 ok)** in headless Chromium — info panel lists 3 clickable https source links per hotspot (`target=_blank`, `rel=noopener`), heading localises `Sources` -> `Sumber`, language toggle refreshes the open panel, every hotspot shows `>= 1` source link; overview screenshot refreshed | 2026-12-18 | Playwright 1.62.0 |
+| `python experiment_sigma_init.py` (G) | **run green** — `-5.0`: MSE `0.10842 -> 0.04797`, novel `9.73 dB`; `-2.0`: `0.06948 -> 0.00822`, novel `19.56 dB`; `0.0`: `0.13714 -> 0.00912`, novel `14.44 dB`; `+2.0`: `0.15274 -> 0.01864`, novel `11.24 dB`; plot `docs/figures/sigma_init_sweep.png` | 2026-12-18 | Python 3.11.0, NumPy 1.26.4, matplotlib 3.10.9 |
+| `docs/` analysis package (F) | **written from actual runs** — `REPORT_DRAFT.md` (A1–A5), `baseline_starter.md`, `diagnose_and_fix.md`, `sigma_init_sweep.md`, `toolchain.md`, `viva_cheatsheet.md`, `lab2_e1_e2_output.txt`, `hotspot_notes.md`, `figures/*.png` | 2026-12-18 | same |
 | `ar_app/make_temple_glb.py` (re-run, this host) | **run green** -- GLB byte-identical to the committed one (sha256 `71f19e78…`), plus a new `pusaka_temple.usdz` (11.2 KB) that round-trips through `Usd.Stage.Open`: 6 meshes, 6 `UsdPreviewSurface` materials, Y-up, 1 unit = 1 m, STORED + 64-byte-aligned entries; byte-stable across rebuilds | 2026-12-18 | macOS (Apple Silicon), usd-core 26.11, pygltflib 1.16.5 |
 | `python capture.py` / `fit_nerf_toy.py` (re-run, this host) | **run green** -- 8 `view_*.ppm` written; train PSNR **20.69 dB**, held-out novel view (`22.5 deg`) **14.44 dB**, comparison PPMs in `out/`. `poses.json` differs from the committed copy only in float last digits (numpy 1.26 vs 2.2 repr), semantically identical | 2026-12-18 | Python 3.11.0, NumPy 1.26.4 |
 | `ar_app/verify_ar_app.py` | **ALL CHECKS PASSED (13 ok)** in headless Chromium (Playwright): model loads and renders to a real WebGL canvas, 5 hotspots inject, `ios-src` present and fetching as a real `.usdz` (`model/vnd.usdz+zip`), tap opens the info panel, language toggle changes the text, quiz mode picks a target, zero JS errors | 2026-12-18 | Playwright 1.62.0, Chromium (headless shell), `--use-gl=swiftshader` |

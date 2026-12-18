@@ -37,6 +37,7 @@ cd "/Users/hersanda/SEMESTER 5/GRAFIKA KOMPUTER/Module5"
 | Buat dataset 8 view | `python3 capture.py` | 8 × `view_*.ppm` + `poses.json` |
 | Training voxel grid | `python3 fit_nerf_toy.py` | train **20.69 dB**, novel **14.44 dB** |
 | Diagnose-and-fix view coverage | `python3 nerf_bug.py` | buggy 9.30 dB vs fixed 12.02 dB (**+2.71 dB**) |
+| Eksperimen sigma_raw (G) | `python3 experiment_sigma_init.py` | tabel sweep + `docs/figures/sigma_init_sweep.png` (~29 dtk) |
 | Build model AR (GLB + USDZ + hotspot) | `python3 ar_app/make_model_glb.py` | `.glb` 51.5 KB (bertekstur), `.usdz` 67.5 KB, 5 hotspot + 3 sumber masing-masing |
 | Jalankan AR app lokal | `cd ar_app && python3 serve.py` | `http://localhost:8743/index.html` |
 | Verifikasi otomatis (Playwright) | `python3 ar_app/verify_ar_app.py` | `ALL CHECKS PASSED (17 ok)` |
@@ -45,6 +46,12 @@ cd "/Users/hersanda/SEMESTER 5/GRAFIKA KOMPUTER/Module5"
 > **Penting:** AR app **tidak bisa** dibuka lewat double-click `index.html`
 > (`file://`). `fetch("assets/hotspots.json")` diblokir CORS, jadi harus lewat
 > server HTTP (`serve.py`) atau GitHub Pages.
+
+> **Laporan & bukti (F):** lihat `docs/REPORT_DRAFT.md` (A1–A5),
+> `docs/baseline_starter.md`, `docs/diagnose_and_fix.md`,
+> `docs/sigma_init_sweep.md`, `docs/toolchain.md`, `docs/viva_cheatsheet.md`,
+> `docs/lab2_e1_e2_output.txt`, `docs/hotspot_notes.md`,
+> `docs/clean_clone_transcript.txt`, dan gambar di `docs/figures/`.
 
 ---
 
@@ -65,6 +72,7 @@ Isi `requirements.txt`:
 | `pygltflib` | `ar_app/make_model_glb.py` → `.glb` |
 | `usd-core` | `ar_app/make_model_glb.py` → `.usdz` (iOS Quick Look) |
 | `pillow` | `ar_app/make_model_glb.py` → konversi `relief.ppm` ke `relief.png` |
+| `matplotlib` | `experiment_sigma_init.py` → grafik sigma sweep |
 
 Untuk verifikasi browser (opsional, tidak perlu untuk menjalankan app):
 
@@ -97,12 +105,15 @@ Module5/
 ├── capture.py                # 8 view sintetik (poses.json + PPM)
 ├── fit_nerf_toy.py           # training + PSNR train/novel + PPM pembanding
 ├── nerf_bug.py               # 2 view vs 8 view (diagnose-and-fix)
+├── experiment_sigma_init.py  # G: sweep sigma_raw init (-5, -2, 0, +2)
 ├── tests.py                  # 67 pemeriksaan (NeRF + aset AR + sumber + provenance)
 ├── requirements.txt          # dependency runtime
 ├── requirements-dev.txt      # dependency verifikasi (Playwright)
 ├── README.md                 # dokumentasi utama + tabel Verified
 ├── PANDUAN_RUNNING.md        # file ini
 ├── data/pusaka_capture/      # poses.json + view_000..315.ppm (8 file)
+├── docs/                     # laporan A1–A5, baseline, eksperimen, toolchain, viva
+│   └── figures/              # sigma_init_sweep.png + novel-view/bug comparisons
 ├── out/                      # hasil render (di-ignore Git)
 ├── .github/workflows/pages.yml   # deploy otomatis ke GitHub Pages
 └── ar_app/
@@ -193,6 +204,25 @@ held-out novel view (190.0 deg) PSNR = 12.02 dB
 novel-view PSNR improvement from spreading the views out: +2.71 dB
 [ok] spreading the capture around the ring measurably fixes novel-view quality
 ```
+
+### 4.6 Eksperimen `sigma_raw` (G)
+
+```bash
+python3 experiment_sigma_init.py     # ~29 dtk, butuh matplotlib
+```
+
+| `sigma_raw` init | iter 0 MSE | iter 200 MSE | iter 400 MSE | iter 800 MSE | novel PSNR (`22.5°`) |
+|---|---|---|---|---|---|
+| `-5.0` | 0.10842 | 0.07704 | 0.05453 | 0.04797 | 9.73 dB |
+| `-2.0` | 0.06948 | 0.02815 | 0.01518 | 0.00822 | 19.56 dB |
+| `0.0` | 0.13714 | 0.02095 | 0.01390 | 0.00912 | 14.44 dB |
+| `2.0` | 0.15274 | 0.02802 | 0.02267 | 0.01864 | 11.24 dB |
+
+Intinya: `sigma = softplus(sigma_raw)`, jadi gradiennya dikali
+`sigmoid(sigma_raw)`. Nilai `-5.0` (`sigmoid ≈ 0.0067`) menyebabkan *crushed
+gradient*; `+2.0` terlalu pekat sejak awal; pada scene ini `-2.0` terbaik.
+Grafik: `docs/figures/sigma_init_sweep.png`; pembahasan:
+`docs/sigma_init_sweep.md`.
 
 ---
 

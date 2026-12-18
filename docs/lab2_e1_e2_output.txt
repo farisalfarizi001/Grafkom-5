@@ -1,0 +1,13 @@
+=== python3 ray_generator.py (E1) ===
+pixel (400, 240), f=100, principal point (320, 240)
+unnormalised camera-space direction = (0.800, -0.000, -1.000)
+normalised direction                = (0.625, -0.000, -0.781)
+
+=== python3 volume_render.py (E2) ===
+sample   T (before)   alpha    weight   colour
+  1 (red)     1.000         0.500    0.500
+  2 (green)   0.500         0.500    0.250
+  3 (blue)    0.250         1.000    0.250
+background weight (unblocked) = 0.000
+sum of weights + background   = 1.000  (must be 1.0)
+final pixel colour (R,G,B)    = (0.500, 0.250, 0.250)
