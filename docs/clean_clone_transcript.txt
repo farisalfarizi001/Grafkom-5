@@ -1,0 +1,99 @@
+Clean-clone reproduction transcript
+===================================
+Date        : 2026-12-18
+Host        : macOS (Apple Silicon)
+Source      : https://github.com/farisalfarizi001/Grafkom-5.git
+Commit      : 69f3b3e  docs+experiment: A1-A5 report, analysis docs, sigma_raw sweep (F+G)
+Clone dir   : /private/var/.../T/opencode/m5-clean-clone  (temporary, outside the repo)
+
+$ git clone https://github.com/farisalfarizi001/Grafkom-5.git m5-clean-clone
+$ cd m5-clean-clone
+$ python3 -m venv .venv
+$ .venv/bin/python -m pip install -r requirements.txt -r requirements-dev.txt
+  (fresh install from PyPI; versions resolved differed from the authoring host)
+
+$ .venv/bin/python - <<'PY'
+  import sys, numpy, pygltflib, PIL, matplotlib
+  from pxr import Usd
+  ...
+  PY
+clean venv python 3.11.0
+numpy 2.4.6 Pillow 13.0.0 matplotlib 3.11.2
+pygltflib 1.16.5
+usd-core (0, 26, 11)
+playwright 1.66.0 (chromium 160.0.8195.19)
+
+=== .venv/bin/python tests.py (tail) ===
+[ok] README.md has a Provenance section (model, texture, hotspot sources)
+[ok] break-test: provenance check fails on README without Provenance
+
+ALL CHECKS PASSED (67 ok)
+
+=== .venv/bin/python ar_app/make_model_glb.py ===
+source OBJ: 180 triangles, raw height 1.5200, signed volume -2.9764 (flipped inward winding)
+scale_factor=0.296053, target_height_m=0.45
+wrote .../ar_app/assets/pusaka_temple.glb (51.5 KB)
+wrote .../ar_app/assets/pusaka_temple.usdz (67.5 KB)
+wrote .../ar_app/assets/hotspots.json (5 hotspots)
+  base     pos=[0.0, 0.05181, 0.30005] n=[0.0, 0.0, 1.0] (3 sources)
+  body     pos=[0.0, 0.2176, 0.19939] n=[0.0, 0.0, 1.0] (3 sources)
+  roof     pos=[0.0, 0.28125, 0.15203] n=[0.0, 0.0, 1.0] (3 sources)
+  stupa    pos=[0.0, 0.454, 0.0] n=[0.0, 1.0, 0.0] (3 sources)
+  perwara  pos=[0.25263, 0.05921, 0.28821] n=[0.0, 0.0, 1.0] (3 sources)
+
+=== sha256 after rebuild ===
+764a82381b1a7229c84041da500ac2b8949015ec24fb8864d30ee77e0d3b2ca1  ar_app/assets/pusaka_temple.glb
+28aa77bf739429f414c370b8291c070c0cdc531035b49ab2c1a8e3ec279c5a2e  ar_app/assets/pusaka_temple.usdz
+
+=== git status --short (after rebuilding assets) ===
+(clean -- regenerated GLB/USDZ/hotspots.json are byte-identical to the committed ones)
+
+=== .venv/bin/python ray_generator.py (E1) ===
+pixel (400, 240), f=100, principal point (320, 240)
+unnormalised camera-space direction = (0.800, -0.000, -1.000)
+normalised direction                = (0.625, -0.000, -0.781)
+
+=== .venv/bin/python volume_render.py (E2) ===
+sample   T (before)   alpha    weight   colour
+  1 (red)     1.000         0.500    0.500
+  2 (green)   0.500         0.500    0.250
+  3 (blue)    0.250         1.000    0.250
+background weight (unblocked) = 0.000
+sum of weights + background   = 1.000  (must be 1.0)
+final pixel colour (R,G,B)    = (0.500, 0.250, 0.250)
+
+=== .venv/bin/python ar_app/verify_ar_app.py http://localhost:8755 ===
+(server: .venv/bin/python ar_app/serve.py 8755, clean-clone copy)
+[ok] model-viewer element exists
+[ok] model reported loaded
+[ok] model reported visible (rendered)
+[ok] a real WebGL <canvas> was created inside model-viewer
+[ok] 5 hotspots injected from hotspots.json (found 5)
+[ok] AR launch button present
+[ok] model-viewer has an ios-src for iPhone (AR Quick Look)
+[ok] ios-src asset fetches successfully (assets/pusaka_temple.usdz -> 200)
+[ok] ios-src asset is a real .usdz (ZIP magic bytes)
+[ok] clicking a hotspot opens the info panel (title='Finial (puncak / stupa)')
+[ok] info panel lists clickable sources (3 links, heading 'Sources')
+[ok] sources heading is in English ('Sources') on first load
+[ok] language toggle changes the open panel text ('Finial (puncak / stupa)' -> 'Puncak / Stupa')
+[ok] sources heading is localised to Indonesian ('Sumber')
+[ok] every hotspot shows >= 1 https source link (5/5)
+[ok] quiz mode picks a target ('Tubuh Candi')
+[ok] no uncaught JS errors on the page
+
+ALL CHECKS PASSED (17 ok)
+NOTE: this verifies everything up to the AR launch. The actual WebXR/Scene Viewer/Quick Look handoff needs a real phone -- see README.md.
+
+Notes
+-----
+- The clean clone ran with newer PyPI-resolved versions (NumPy 2.4.6, Pillow
+  13.0.0, matplotlib 3.11.2, Playwright 1.66.0) than the authoring host
+  (1.26.4 / 12.2.0 / 3.10.9 / 1.62.0) and still produced byte-identical AR
+  assets and all-green checks.
+- `verify_ar_app.py` refreshes `ar_app/screenshots/*.png` in the clone; those
+  refreshed PNGs are byte-different renders but were left untouched in the
+  temp clone.
+- The sigma sweep (`experiment_sigma_init.py`) was run on the authoring host;
+  see docs/sigma_init_sweep.md for the table and figure. A clean clone can
+  reproduce it with `.venv/bin/python experiment_sigma_init.py`.

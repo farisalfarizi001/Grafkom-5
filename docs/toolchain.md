@@ -28,6 +28,7 @@ Diverifikasi pada 2026-12-18.
 | `python3 ray_generator.py` / `volume_render.py` | output di `docs/lab2_e1_e2_output.txt` |
 | `python3 fit_nerf_toy.py` / `nerf_bug.py` | angka di `docs/baseline_starter.md` dan `docs/diagnose_and_fix.md` |
 | `python3 experiment_sigma_init.py` | tabel di `docs/sigma_init_sweep.md`, grafik `docs/figures/sigma_init_sweep.png` |
+| Clean clone + venv baru (commit `69f3b3e`) | `tests.py` 67 ok, GLB/USDZ byte-identik, `verify_ar_app.py` 17 ok; detail di `docs/clean_clone_transcript.txt` (NumPy 2.4.6, Pillow 13.0.0, matplotlib 3.11.2, Playwright 1.66.0) |
 
 ## Uji perangkat fisik
 
